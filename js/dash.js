@@ -103,7 +103,10 @@
     return m;
   }
   async function discover() {
-    for (const r of REL) { try { S.relMeta[r.key] = await layerMeta(r.layerId); } catch (e) { console.warn("related layer", r.key, e); } }
+    const relJob = Promise.all(REL.map(async (r) => { try { S.relMeta[r.key] = await layerMeta(r.layerId); } catch (e) { console.warn("related layer", r.key, e); } }));
+    await discoverMain(); await relJob;
+  }
+  async function discoverMain() {
     const id = SV.layerId != null ? SV.layerId : 0;
     const m = await api(`${SERVICE}/${id}`); m.id = id; m.url = `${SERVICE}/${id}`;
     m.oidField = (m.objectIdField || "objectid").toLowerCase(); m.gidField = (m.globalIdField || "globalid").toLowerCase();
@@ -115,7 +118,16 @@
     $("sourceInfo").textContent = t("source", { s: S.serviceName, l: id });
   }
   async function queryAll(m) {
-    const out = []; let off = 0; const page = Math.min(m.maxRecordCount || 1000, 2000);
+    const page = Math.min(m.maxRecordCount || 1000, 2000);
+    try {
+      const c = await api(`${m.url}/query`, { where: "1=1", returnCountOnly: "true" });
+      if (c.count != null && c.count > page) {
+        const offs = []; for (let o = 0; o < c.count; o += page) offs.push(o);
+        const parts = await Promise.all(offs.map((o) => api(`${m.url}/query`, { where: "1=1", outFields: "*", returnGeometry: "true", outSR: "4326", orderByFields: `${m.oidField} ASC`, resultOffset: o, resultRecordCount: page })));
+        return parts.flatMap((j) => j.features || []);
+      }
+    } catch (e) { /* segue pelo modo sequencial */ }
+    const out = []; let off = 0;
     for (;;) {
       const j = await api(`${m.url}/query`, { where: "1=1", outFields: "*", returnGeometry: "true", outSR: "4326", orderByFields: `${m.oidField} ASC`, resultOffset: off, resultRecordCount: page });
       out.push(...(j.features || [])); if (!j.exceededTransferLimit || !(j.features || []).length) break; off += j.features.length;
@@ -180,15 +192,22 @@
 
   async function loadLive(force) {
     if (!force && S.lastSig) { try { const s = await signature(); if (s === S.lastSig) { S.lastSync = Date.now(); return; } } catch (e) { /* full */ } }
-    const recs = normalize(await queryAll(S.meta)); await loadRelated(recs); await loadPhotos(recs); ingest(recs);
+    const recs = normalize(await queryAll(S.meta));
+    if (REL.length) { const prev = new Map(S.recs.map((x) => [x.gid, x])); recs.forEach((x) => { const o = prev.get(x.gid); x.rel = (o && o.rel) || {}; if (o) Object.assign(x.a, pick(o.a, COMPUTED)); }); }
+    ingest(recs);                                   // 1.º: os registos principais aparecem logo
+    if (REL.length) { await loadRelated(recs); render(); }   // 2.º: repeats (todas as tabelas em paralelo)
+    await loadPhotos(recs); renderGallery(); renderFeed(); renderTable(); if (SV.map && SV.map.source) renderMap();   // 3.º: fotografias
     try { S.lastSig = await signature(); } catch (e) { S.lastSig = null; }
   }
   async function loadRelated(recs) {
     if (!REL.length) return;
+    const fetched = {};
+    await Promise.all(REL.map(async (r) => { const m = S.relMeta[r.key]; if (!m) return;
+      try { fetched[r.key] = normalize(await queryAll(m), m); } catch (e) { console.warn("related query", r.key, e); fetched[r.key] = []; } }));
     const byGid = new Map(recs.map((x) => [x.gid, x])); recs.forEach((x) => { x.rel = {}; });
     for (const r of REL) {
       const m = S.relMeta[r.key]; if (!m) { S.rel[r.key] = []; continue; }
-      let kids = []; try { kids = normalize(await queryAll(m), m); } catch (e) { console.warn("related query", r.key, e); }
+      const kids = fetched[r.key] || [];
       const parents = r.parent ? new Map((S.rel[r.parent] || []).map((c) => [c.gid, c])) : byGid;
       kids.forEach((c) => { const p = parents.get(normGuid(c.a.parentglobalid)); if (!p) return; c.parent = p; c.root = p.root || p; c.key = r.key;
         (p.rel = p.rel || {})[r.key] = (p.rel[r.key] || []).concat(c); (c.root.rel[`all:${r.key}`] = c.root.rel[`all:${r.key}`] || []).push(c); });
@@ -199,6 +218,8 @@
   /* depois de ligar: campos calculados do registo principal (ex.: n.º de árvores) */
   function linkDone(recs) { if (SV.compute) recs.forEach((x) => { try { SV.compute(x); } catch (e) { /* ignore */ } }); }
   /* registos das relacionadas que pertencem aos registos dados (para gráficos com source) */
+  const COMPUTED = Object.keys(SV.fieldLabels || {});
+  const pick = (o, ks) => Object.fromEntries(ks.filter((k) => k in o).map((k) => [k, o[k]]));
   const kidsOf = (R, keys) => R.flatMap((x) => keys.flatMap((k) => (x.rel && x.rel[`all:${k}`]) || []));
   function ingest(recs) {
     S.recs = recs;
