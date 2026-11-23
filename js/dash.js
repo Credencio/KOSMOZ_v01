@@ -12,6 +12,8 @@
   const FIELDS = {}; SCH.groups.forEach((g) => g.fields.forEach((f) => (FIELDS[f.name] = Object.assign({ group: g.name }, f))));
   const PHOTO_FIELDS = (SV.photos || []).map((p) => p.field);
   const HIDDEN_PHOTOS = SV.hiddenPhotos || [];
+  /* camadas/tabelas relacionadas (repeats do Survey123), ligadas ao registo principal por parentglobalid */
+  const REL = SV.related || [];
 
   /* ---------- idioma ---------- */
   let LANG = "en";
@@ -23,7 +25,7 @@
 
   /* ---------- estado ---------- */
   const S = { recs: [], meta: null, domains: {}, photos: new Map(), seen: new Set(), fresh: new Set(), first: true, lastSync: null, lastSig: null,
-    sort: { key: "_created", dir: -1 }, map: null, layer: null, fitted: false, galTab: "", galAll: false, lb: { list: [], i: 0 }, openGid: null };
+    rel: {}, relMeta: {}, sort: { key: "_created", dir: -1 }, map: null, layer: null, fitted: false, galTab: "", galAll: false, lb: { list: [], i: 0 }, openGid: null };
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -37,7 +39,7 @@
     if (s < 60) return t("s_ago", { n: s }); const m = Math.round(s / 60); if (m < 60) return t("m_ago", { n: m });
     const h = Math.round(m / 60); if (h < 24) return t("h_ago", { n: h }); return t("d_ago", { n: Math.round(h / 24) });
   }
-  const isDateField = (f) => (FIELDS[f] && FIELDS[f].type === "date") || (S.meta && S.meta.dateFields && S.meta.dateFields.has(f));
+  const isDateField = (f) => f === SV.dateField || (FIELDS[f] && FIELDS[f].type === "date") || (S.meta && S.meta.dateFields && S.meta.dateFields.has(f));
   function label(f, v) {
     if (v == null || v === "") return "—";
     const def = FIELDS[f];
@@ -53,9 +55,13 @@
   }
   function fieldLabel(f) {
     if (f === "_created") return t("submitted");
+    if (SV.fieldLabels && SV.fieldLabels[f]) return L(SV.fieldLabels[f]);
     if (FIELDS[f]) return FIELDS[f].label;
-    const mf = S.meta && S.meta.fields && S.meta.fields.find((x) => x.name.toLowerCase() === f);
-    return mf ? mf.alias || mf.name : f;
+    for (const m of [S.meta, ...Object.values(S.relMeta)]) {
+      const mf = m && m.fields && m.fields.find((x) => x.name.toLowerCase() === f);
+      if (mf) return mf.alias || mf.name;
+    }
+    return f;
   }
   function fmtVal(f, v) {
     if (f === "_created") return fmtDateTime(v);
@@ -88,7 +94,16 @@
   }
   const lc = (o) => { const x = {}; for (const k in o) x[k.toLowerCase()] = o[k]; return x; };
   const normGuid = (g) => String(g || "").replace(/[{}]/g, "").toLowerCase();
+  async function layerMeta(id) {
+    const m = await api(`${SERVICE}/${id}`); m.id = id; m.url = `${SERVICE}/${id}`;
+    m.oidField = (m.objectIdField || "objectid").toLowerCase(); m.gidField = (m.globalIdField || "globalid").toLowerCase();
+    const ef = m.editFieldsInfo || {};
+    m.createdField = (ef.creationDateField || "").toLowerCase() || null; m.creatorField = (ef.creatorField || "").toLowerCase() || null; m.editField = (ef.editDateField || "").toLowerCase() || null;
+    (m.fields || []).forEach((f) => { if (f.domain && f.domain.codedValues) { const d = {}; f.domain.codedValues.forEach((c) => (d[c.code] = c.name)); S.domains[f.name.toLowerCase()] = S.domains[f.name.toLowerCase()] || d; } });
+    return m;
+  }
   async function discover() {
+    for (const r of REL) { try { S.relMeta[r.key] = await layerMeta(r.layerId); } catch (e) { console.warn("related layer", r.key, e); } }
     const id = SV.layerId != null ? SV.layerId : 0;
     const m = await api(`${SERVICE}/${id}`); m.id = id; m.url = `${SERVICE}/${id}`;
     m.oidField = (m.objectIdField || "objectid").toLowerCase(); m.gidField = (m.globalIdField || "globalid").toLowerCase();
@@ -113,8 +128,8 @@
     const j = await api(`${m.url}/query`, { where: "1=1", outStatistics: JSON.stringify(st) });
     const a = lc((j.features && j.features[0] && j.features[0].attributes) || {}); return `${a.n}|${a.e || ""}`;
   }
-  function normalize(fs) {
-    const m = S.meta;
+  function normalize(fs, meta) {
+    const m = meta || S.meta;
     return fs.map((f) => {
       const a = lc(f.attributes || {}), g = f.geometry || {};
       let lat = g.y, lon = g.x; if (lat == null || isNaN(lat) || lat === 0) { lat = a.pc_latitude; lon = a.pc_longitude; }
@@ -126,10 +141,10 @@
   const fieldOfAtt = (a) => { const kw = String(a.keywords || "").toLowerCase(); const nm = String(a.name || "").toLowerCase();
     return kw || ([...PHOTO_FIELDS, ...HIDDEN_PHOTOS].find((p) => nm.startsWith(p)) || "other"); };
   async function loadPhotos(recs) {
-    const m = S.meta; const map = new Map(); if (!m.hasAttachments || !recs.length) { S.photos = map; return; }
+    const m = S.meta; const map = new Map(); if (!recs.length) { S.photos = map; return; }
     const isImg = (a) => /^image\//i.test(a.contentType || "image/");
     const mk = (a, url) => ({ id: a.id, name: a.name, size: a.size, type: a.contentType, url, field: fieldOfAtt(a) });
-    try {
+    if (m.hasAttachments) try {
       const oids = recs.map((x) => x.oid);
       for (let i = 0; i < oids.length; i += 250) {
         const j = await api(`${m.url}/queryAttachments`, { objectIds: oids.slice(i, i + 250).join(","), returnUrl: "true" });
@@ -137,6 +152,19 @@
       }
     } catch (e) {
       await Promise.all(recs.map(async (x) => { try { const j = await api(`${m.url}/${x.oid}/attachments`); const l = (j.attachmentInfos || []).filter(isImg).map((a) => mk(a, `${m.url}/${x.oid}/attachments/${a.id}`)); if (l.length) map.set(x.oid, l); } catch (err) { /* ignore */ } }));
+    }
+    for (const r of REL.filter((r) => r.photos)) {
+      const rm = S.relMeta[r.key], kids = (S.rel[r.key] || []).filter((c) => c.root);
+      if (!rm || !rm.hasAttachments || !kids.length) continue;
+      const byOid = new Map(kids.map((c) => [c.oid, c]));
+      try {
+        for (let i = 0; i < kids.length; i += 250) {
+          const j = await api(`${rm.url}/queryAttachments`, { objectIds: kids.slice(i, i + 250).map((c) => c.oid).join(","), returnUrl: "true" });
+          (j.attachmentGroups || []).forEach((g) => { const c = byOid.get(g.parentObjectId); if (!c) return;
+            const l = (g.attachmentInfos || []).filter(isImg).map((a) => Object.assign(mk(a, a.url || `${rm.url}/${g.parentObjectId}/attachments/${a.id}`), { child: c, childKey: r.key }));
+            if (l.length) map.set(c.root.oid, (map.get(c.root.oid) || []).concat(l)); });
+        }
+      } catch (e) { console.warn("related photos", r.key, e); }
     }
     const ord = (f) => { const i = PHOTO_FIELDS.indexOf(f); return i < 0 ? 99 : i; };
     map.forEach((l) => l.sort((p, q) => ord(p.field) - ord(q.field)));
@@ -152,9 +180,26 @@
 
   async function loadLive(force) {
     if (!force && S.lastSig) { try { const s = await signature(); if (s === S.lastSig) { S.lastSync = Date.now(); return; } } catch (e) { /* full */ } }
-    const recs = normalize(await queryAll(S.meta)); await loadPhotos(recs); ingest(recs);
+    const recs = normalize(await queryAll(S.meta)); await loadRelated(recs); await loadPhotos(recs); ingest(recs);
     try { S.lastSig = await signature(); } catch (e) { S.lastSig = null; }
   }
+  async function loadRelated(recs) {
+    if (!REL.length) return;
+    const byGid = new Map(recs.map((x) => [x.gid, x])); recs.forEach((x) => { x.rel = {}; });
+    for (const r of REL) {
+      const m = S.relMeta[r.key]; if (!m) { S.rel[r.key] = []; continue; }
+      let kids = []; try { kids = normalize(await queryAll(m), m); } catch (e) { console.warn("related query", r.key, e); }
+      const parents = r.parent ? new Map((S.rel[r.parent] || []).map((c) => [c.gid, c])) : byGid;
+      kids.forEach((c) => { const p = parents.get(normGuid(c.a.parentglobalid)); if (!p) return; c.parent = p; c.root = p.root || p; c.key = r.key;
+        (p.rel = p.rel || {})[r.key] = (p.rel[r.key] || []).concat(c); (c.root.rel[`all:${r.key}`] = c.root.rel[`all:${r.key}`] || []).push(c); });
+      S.rel[r.key] = kids;
+    }
+    linkDone(recs);
+  }
+  /* depois de ligar: campos calculados do registo principal (ex.: n.º de árvores) */
+  function linkDone(recs) { if (SV.compute) recs.forEach((x) => { try { SV.compute(x); } catch (e) { /* ignore */ } }); }
+  /* registos das relacionadas que pertencem aos registos dados (para gráficos com source) */
+  const kidsOf = (R, keys) => R.flatMap((x) => keys.flatMap((k) => (x.rel && x.rel[`all:${k}`]) || []));
   function ingest(recs) {
     S.recs = recs;
     const fresh = recs.filter((x) => !S.seen.has(x.gid));
@@ -183,9 +228,10 @@
       return c.top ? out.slice(0, c.top) : out;
     }
     const isYes = (v) => /^(yes|sim|y|true|1)$/i.test(String(v).trim());
-    if (c.kind === "yeslist") return fields.map((f) => { const ans = R.filter((x) => x.a[f]); const y = ans.filter((x) => isYes(x.a[f])).length; return { label: fieldLabel(f), n: y, display: `${y} / ${ans.length}` }; });
+    const lab = (f) => (c.labels && c.labels[f] ? L(c.labels[f]) : fieldLabel(f));
+    if (c.kind === "yeslist") return fields.map((f) => { const ans = R.filter((x) => x.a[f]); const y = ans.filter((x) => isYes(x.a[f])).length; return { label: lab(f), n: y, display: `${y} / ${ans.length}` }; });
     if (c.kind === "yesrate") return fields.map((f) => { const ans = R.filter((x) => x.a[f]); const y = ans.filter((x) => isYes(x.a[f])).length; const p = ans.length ? Math.round((y / ans.length) * 100) : 0;
-      return { label: fieldLabel(f), n: p, display: ans.length ? `${p}%` : "—", max: 100, color: p >= 90 ? "--s-alive" : p >= 70 ? "--s-stressed" : "--s-dead" }; });
+      return { label: lab(f), n: p, display: ans.length ? `${p}%` : "—", max: 100, color: p >= 90 ? "--s-alive" : p >= 70 ? "--s-stressed" : "--s-dead" }; });
     if (c.kind === "hist") {
       const b = c.bins; const out = b.slice(0, -1).map((lo, i) => ({ label: `${lo}–${b[i + 1] - 1}`, n: 0 }));
       R.forEach((x) => fields.forEach((f) => { const v = x.a[f]; if (v == null || v === "" || isNaN(v)) return; const i = b.findIndex((lo, k) => k < b.length - 1 && +v >= lo && +v < b[k + 1]); if (i >= 0) out[i].n++; }));
@@ -245,21 +291,27 @@
     }));
   }
   const pointColor = (x) => { const cb = SV.colorBy; const v = cb ? x.a[cb.field] : null; return cssVar((cb && cb.colors[v]) || "--s-none"); };
+  /* o mapa pode mostrar os registos de uma camada relacionada (ex.: árvores do Survey 2) em vez do registo principal */
+  const MAPSRC = SV.map && SV.map.source;
   function renderMap() {
-    const cb = SV.colorBy;
+    const cb = MAPSRC ? SV.map.colorBy : SV.colorBy;
     if (cb) {
       const codes = Object.keys(cb.colors);
-      $("mapLegend").innerHTML = codes.map((c) => `<span><i style="background:var(${cb.colors[c]})"></i>${esc(label(cb.field, c))}</span>`).join("") + `<span><i style="background:var(--s-none)"></i>${t("no_value")}</span>`;
+      $("mapLegend").innerHTML = codes.map((c) => `<span><i style="background:var(${cb.colors[c]})"></i>${esc(cb.labels && cb.labels[c] ? L(cb.labels[c]) : label(cb.field, c))}</span>`).join("") + `<span><i style="background:var(--s-none)"></i>${t("no_value")}</span>`;
     }
     if (!S.map) return;
     const Lf = window.L; S.layer.clearLayers(); const pts = [];
-    S.recs.forEach((x) => {
+    const items = MAPSRC ? S.recs.flatMap((x) => (x.rel && x.rel[`all:${MAPSRC}`]) || []) : S.recs;
+    items.forEach((x) => {
       if (x.lat == null) return;
-      const ph = photosOf(x)[0];
-      const m = Lf.circleMarker([x.lat, x.lon], { radius: 7, color: cssVar("--paper") || "#000", weight: 2, fillColor: pointColor(x), fillOpacity: 0.95 });
-      m.bindTooltip(`${ph ? `<img class="tip-img" src="${esc(photoSrc(ph))}" alt="">` : ""}<b>${esc(SV.recordTitle ? SV.recordTitle(x, H) : x.oid)}</b>${cb ? `<br>${esc(label(cb.field, x.a[cb.field]))}` : ""}`, { direction: "top", offset: [0, -6] });
-      m.on("click", () => openRec(x)); m.addTo(S.layer); pts.push([x.lat, x.lon]);
-      if (S.fresh.has(x.gid)) Lf.marker([x.lat, x.lon], { interactive: false, icon: Lf.divIcon({ className: "", html: '<div class="pulse-ring" style="width:34px;height:34px"></div>', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(S.layer);
+      const root = x.root || x;
+      const ph = MAPSRC ? (photosOf(root).find((p) => p.child === x)) : photosOf(x)[0];
+      const fill = cssVar((cb && cb.colors[x.a[cb.field]]) || "--s-none");
+      const m = Lf.circleMarker([x.lat, x.lon], { radius: MAPSRC ? 6 : 7, color: cssVar("--paper") || "#000", weight: 2, fillColor: fill, fillOpacity: 0.95 });
+      const title = MAPSRC && SV.map.title ? SV.map.title(x, H) : SV.recordTitle ? SV.recordTitle(x, H) : x.oid;
+      m.bindTooltip(`${ph ? `<img class="tip-img" src="${esc(photoSrc(ph))}" alt="">` : ""}<b>${esc(title)}</b>${cb ? `<br>${esc(label(cb.field, x.a[cb.field]))}` : ""}`, { direction: "top", offset: [0, -6] });
+      m.on("click", () => openRec(root)); m.addTo(S.layer); pts.push([x.lat, x.lon]);
+      if (S.fresh.has(root.gid)) Lf.marker([x.lat, x.lon], { interactive: false, icon: Lf.divIcon({ className: "", html: '<div class="pulse-ring" style="width:34px;height:34px"></div>', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(S.layer);
     });
     if (!S.fitted && pts.length) { S.map.fitBounds(Lf.latLngBounds(pts).pad(0.2), { maxZoom: 17 }); S.fitted = true; }
   }
@@ -286,7 +338,7 @@
   function renderCharts() {
     $("charts").innerHTML = (SV.charts || []).map((c, i) => `<div class="card${c.wide ? " wide2" : ""}"><div class="card-head"><h2>${esc(L(c.title))}</h2></div><div id="ch${i}"></div></div>`).join("")
       + `<div class="card wide"><div class="card-head"><h2>${t("daily")}</h2><span class="muted small">${t("last30")}</span></div><div id="chDaily" class="daily"></div></div>`;
-    (SV.charts || []).forEach((c, i) => hbars($(`ch${i}`), computeChart(c, S.recs), { italic: c.italic }));
+    (SV.charts || []).forEach((c, i) => hbars($(`ch${i}`), computeChart(c, c.source ? kidsOf(S.recs, c.source) : S.recs), { italic: c.italic }));
     renderDaily();
   }
   function renderDaily() {
@@ -366,9 +418,15 @@
     $("drawerEyebrow").textContent = SV.tab;
     $("drawerTitle").textContent = SV.recordTitle ? SV.recordTitle(x, H) : `#${x.oid}`;
     const ph = photosOf(x, true);
-    const secs = SCH.groups.map((g) => [g.label || "", g.fields.filter((f) => f.type !== "image" && f.type !== "geopoint" && x.a[f.name] != null && x.a[f.name] !== "")]).filter(([, f]) => f.length);
+    const SYS = /^(objectid|globalid|parentglobalid|creationdate|creator|editdate|editor|start|end|shape__.*)$/;
+    const groups = SCH.groups.length ? SCH.groups : [{ label: L(SV.detailsLabel) || "Details", fields: ((S.meta && S.meta.fields) || []).map((f) => ({ name: f.name.toLowerCase(), label: f.alias || f.name, type: "" })).filter((f) => !SYS.test(f.name)) }];
+    const secs = groups.map((g) => [g.label || "", g.fields.filter((f) => f.type !== "image" && f.type !== "geopoint" && x.a[f.name] != null && x.a[f.name] !== "")]).filter(([, f]) => f.length);
+    const relHtml = REL.filter((r) => r.columns && x.rel && (x.rel[`all:${r.key}`] || []).length).map((r) => { const kids = x.rel[`all:${r.key}`];
+      return `<section class="dsec"><h3>${esc(L(r.label) || r.key)} <span class="muted small">(${kids.length})</span></h3><div class="table-scroll"><table class="tbl"><thead><tr>${r.columns.map((k) => `<th>${esc(fieldLabel(k))}</th>`).join("")}</tr></thead><tbody>${kids.map((c) =>
+        `<tr>${r.columns.map((k) => `<td class="${typeof c.a[k] === "number" ? "num" : ""}">${esc(fmtVal(k, c.a[k]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>`; }).join("");
     $("drawerBody").innerHTML = (ph.length ? `<section class="dsec"><h3>${t("photos")}</h3><div class="photos">${ph.map((p, i) => `<button type="button" class="ph-thumb${HIDDEN_PHOTOS.includes(p.field) ? " sig" : ""}" data-i="${i}" title="${esc(photoLabel(p.field))}"><img src="${esc(photoSrc(p))}" alt="${esc(photoLabel(p.field))}" loading="lazy"><span class="ph-cap">${esc(photoLabel(p.field))}</span></button>`).join("")}</div></section>` : "")
       + secs.map(([title, fs]) => `<section class="dsec"><h3>${esc(title)}</h3><dl class="dl">${fs.map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(fmtVal(f.name, x.a[f.name]))}</dd>`).join("")}</dl></section>`).join("")
+      + relHtml
       + `<section class="dsec"><h3>${t("submitted")}</h3><dl class="dl"><dt>${t("submitted")}</dt><dd>${fmtDateTime(x.created)}</dd><dt>${t("submitted_by")}</dt><dd>${esc(x.creator || "—")}</dd><dt>${t("location")}</dt><dd>${x.lat != null ? `${x.lat.toFixed(6)}, ${x.lon.toFixed(6)}` : "—"}</dd></dl></section>`
       + (x.lat != null ? `<section class="dsec"><a class="btn" href="https://www.google.com/maps?q=${x.lat},${x.lon}" target="_blank" rel="noopener">${t("gmaps")}</a></section>` : "");
     $("drawerBody").querySelectorAll(".ph-thumb").forEach((b) => b.addEventListener("click", () => openLb(ph.map((p) => ({ p, x })), +b.dataset.i)));
@@ -450,6 +508,7 @@
       this.recs.push(x);
     },
     step() {
+      if (SV.demo) { if (!this.started) { const out = SV.demo(() => this.rnd(), demoImg); this.recs = out.recs; S.rel = out.rel || {}; (out.photos || []).forEach(([oid, l]) => S.photos.set(oid, l)); linkDone(this.recs); this.started = true; } ingest(this.recs.slice()); return; }
       if (!this.started) { for (let d = 20; d >= 0; d--) { const k = Math.floor(this.rnd() * 4); for (let i = 0; i < k; i++) this.make(Date.now() - d * 864e5 - this.rnd() * 8 * 3600e3); } this.started = true; }
       else if (this.rnd() > 0.4) this.make(Date.now() - this.rnd() * 30e3);
       ingest(this.recs.slice());
@@ -463,7 +522,7 @@
 
   /* ---------- API para dash-exports.js ---------- */
   window.DASH = { SV, SCH, S, P, FIELDS, t, L, H, label, fieldLabel, fmtVal, fmtNum, fmtDate, fmtDateTime, kpis, computeChart, daily, actions, sortRows, val,
-    photosOf, photoSrc, photoLabel, pointColor, cssVar, toast, isDemo: () => DEMO, lang: () => LANG };
+    photosOf, photoSrc, photoLabel, pointColor, cssVar, toast, kidsOf, REL, isDemo: () => DEMO, lang: () => LANG };
 
   /* ---------- arranque ---------- */
   async function start() {

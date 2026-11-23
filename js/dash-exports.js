@@ -50,7 +50,16 @@
         const pcols = [["objectid", (r) => r.x.oid], ["globalid", (r) => r.x.raw.globalid || r.x.gid], ["record", (r) => (D.SV.recordTitle ? D.SV.recordTitle(r.x, D.H).replace(/<[^>]+>/g, "") : "")], ["photo_field", (r) => r.p.field],
           ["photo_label", (r) => D.photoLabel(r.p.field)], ["name", (r) => r.p.name], ["content_type", (r) => r.p.type], ["size_bytes", (r) => r.p.size], ["url", (r) => (r.p.url.startsWith("data:") ? "(demo)" : r.p.url)]].map(([n, g]) => ({ name: n, get: g }));
         const photos = Object.assign({ name: "photos" }, sheetXml(pcols, ph));
-        download(await buildXlsx([main, photos]), `${slug(D.SV.tab)}_data_${today()}.xlsx`);
+        /* uma folha por camada/tabela relacionada (repeats), com a referência ao registo principal */
+        const relSheets = (D.REL || []).map((r) => {
+          const kids = (S.rel && S.rel[r.key]) || []; const m = S.relMeta && S.relMeta[r.key];
+          const nm = m && m.fields ? m.fields.map((f) => ({ name: f.name, date: f.type === "esriFieldTypeDate" })) : [...new Set(kids.flatMap((c) => Object.keys(c.raw || c.a)))].map((n) => ({ name: n, date: false }));
+          const rc = [{ name: "parent_record", get: (c) => (c.root && D.SV.recordTitle ? D.SV.recordTitle(c.root, D.H).replace(/<[^>]+>/g, "") : "") }]
+            .concat(nm.map((n) => ({ name: n.name, date: n.date, get: (c) => (c.raw || c.a)[n.name] })))
+            .concat([{ name: "x (longitude)", get: (c) => (c.geom ? c.geom.x : null) }, { name: "y (latitude)", get: (c) => (c.geom ? c.geom.y : null) }]);
+          return Object.assign({ name: r.key.slice(0, 31) }, sheetXml(rc, kids));
+        }).filter((x, i) => ((S.rel && S.rel[D.REL[i].key]) || []).length);
+        download(await buildXlsx([main, ...relSheets, photos]), `${slug(D.SV.tab)}_data_${today()}.xlsx`);
         note.remove(); D.toast(t("xlsx_done", { a: S.recs.length, b: ph.length }));
       } catch (e) { console.error(e); note.remove(); D.toast(t("xlsx_err", { e: e.message })); }
     });

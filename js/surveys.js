@@ -24,7 +24,116 @@ window.PLATFORM = { title: "Ecological Monitoring Platform", pollSeconds: 30, po
     HST_NEG.forEach((f) => { if (x.a[f]) { any = true; if (yes(x.a[f])) n++; } }); return any ? n : null; };
   const THREAT = /\((CR|EN|VU)\)/;
 
+  /* ---------- Survey 2 (Plot Survey): parcela + repeats ---------- */
+  const SUB = [["ul", "Upper Left", "Sup. esquerda"], ["ur", "Upper Right", "Sup. direita"], ["bl", "Bottom Left", "Inf. esquerda"], ["br", "Bottom Right", "Inf. direita"], ["ce", "Center", "Centro"]];
+  const subF = (suffix) => SUB.map(([p]) => `${p}_${suffix}`);
+  const subLabels = (suffix) => Object.fromEntries(SUB.map(([p, en, pt]) => [`${p}_${suffix}`, { en, pt }]));
+  const kids = (x, k) => (x.rel && x.rel[`all:${k}`]) || [];
+  const kidsSub = (x, suffix) => SUB.flatMap(([p]) => kids(x, `${p}_${suffix}`));
+  const S2_REL = [{ key: "trees", layerId: 1, label: { en: "Large trees", pt: "Árvores grandes" }, photos: true,
+      columns: ["single_cluster", "tree_species", "tree_iucn", "dbh_cm", "tree_height", "tree_crown", "tree_health", "mother_tree"] },
+    { key: "cluster_trees", layerId: 7, parent: "trees", label: { en: "Trees in clusters", pt: "Árvores em clusters" }, columns: ["ct_species", "ct_iucn", "ct_dbh_cm", "ct_height", "ct_crown", "ct_health"] }];
+  SUB.forEach(([p, en, pt], i) => {
+    S2_REL.push({ key: `${p}_grass`, layerId: 2 + i, label: { en: `Grass – ${en}`, pt: `Capim – ${pt}` }, columns: [`${p}_gr_species`, `${p}_gr_species_other`, `${p}_gr_count`, `${p}_gr_density`, `${p}_gr_height`] });
+    S2_REL.push({ key: `${p}_regeneration`, layerId: 8 + i * 2, label: { en: `Regeneration – ${en}`, pt: `Regeneração – ${pt}` }, columns: [`${p}_rg_species`, `${p}_rg_iucn`, `${p}_rg_origin`, `${p}_rg_height`, `${p}_rg_condition`] });
+    S2_REL.push({ key: `${p}_shrub`, layerId: 9 + i * 2, label: { en: `Shrubs – ${en}`, pt: `Arbustos – ${pt}` }, columns: [`${p}_sh_species`, `${p}_sh_iucn`, `${p}_sh_height`, `${p}_sh_health`, `${p}_sh_issues`] });
+  });
+  function s2Demo(rnd, img) {
+    const pick = (a) => a[Math.floor(rnd() * a.length)], recs = [], rel = {}, photos = [];
+    const TREES = ["Colophospermum_mopane", "Combretum_apiculatum", "Sclerocarya_birrea", "Acacia_nigrescens", "Terminalia_sericea", "Boscia_albitrunca"];
+    const GRASS = ["Urochloa_mosambicensis", "Panicum_maximum", "Digitaria_eriantha", "Aristida_congesta", "Eragrostis_rigidior"];
+    const SHRUB = ["Grewia_bicolor", "Dichrostachys_cinerea", "Gymnosporia_senegalensis", "Ximenia_americana"];
+    let oid = 0; const add = (k, c) => { (rel[k] = rel[k] || []).push(c); };
+    for (let i = 0; i < 12; i++) {
+      const lat = -24.043 + (rnd() - 0.5) * 0.02, lon = 32.012 + (rnd() - 0.5) * 0.02, ts = Date.now() - Math.floor(rnd() * 30) * 864e5;
+      const a = { objectid: i + 1, plot_number: `P_${String(4500 + Math.floor(rnd() * 3000)).padStart(4, "0")}`, survey_date: ts, technician_name: pick(["aneralda_vicente", "felix_chauque", "elisangela_rassul"]),
+        topo_position: pick(["upland", "slope", "bottomland"]), slope_pct: pick(["flat", "gentle", "moderate"]), soil_texture: pick(["sandy", "loamy", "clayey", "rocky"]), soil_drainage: pick(["high", "moderate", "poor"]),
+        soil_colour: pick(["red", "reddish_brown", "dark_brown", "grey"]), litter_cover: pick(["high", "medium", "low"]), bio_activity: pick(["medium", "low", "high"]),
+        soil_evidence: pick(["compacted", "bare_soil,root_exposure", "soil_cracks", "surface_stones"]), terrain_instability: pick(["no", "no", "yes"]), drainage_line: pick(["yes", "no"]),
+        erosion: pick(["yes", "no", "no"]), salinity: "no", waterlogging: pick(["no", "no", "yes"]) };
+      SUB.forEach(([p]) => { a[`${p}_regen`] = rnd() < 0.55 ? "yes" : "no"; a[`${p}_shrubs`] = rnd() < 0.6 ? "yes" : "no"; });
+      const x = { raw: a, a, oid: i + 1, gid: `p${i}`, created: ts, creator: "demo", lat, lon, geom: { x: lon, y: lat }, rel: {} };
+      const ph = [];
+      for (let t = 0; t < 2 + Math.floor(rnd() * 6); t++) {
+        const cl = rnd() < 0.25, sp = pick(TREES), c = { a: { single_cluster: cl ? "cluster" : "single", tree_species: cl ? null : sp, dbh_cm: Math.round(8 + rnd() * 40), tree_height: Math.round((3 + rnd() * 8) * 10) / 10, tree_crown: Math.round((2 + rnd() * 6) * 10) / 10,
+          tree_health: cl ? null : pick(["healthy", "healthy", "damaged_stressed"]), mother_tree: cl ? null : pick(["no", "no", "yes"]), health_issues: cl ? null : pick(["none", "fire_evidence", "pests_disease,fire_evidence", "mechanical_damage"]), tree_iucn: "LC" }, oid: ++oid, gid: `t${oid}`, root: x, parent: x, key: "trees" };
+        c.raw = c.a; add("trees", c); (x.rel["all:trees"] = x.rel["all:trees"] || []).push(c);
+        if (!cl && rnd() < 0.6) ph.push({ id: oid, name: `tree_image-${oid}.jpg`, type: "image/svg+xml", field: "tree_image", url: img(oid, "tree_image") });
+        if (cl) for (let k = 0; k < 2 + Math.floor(rnd() * 3); k++) { const ct = { a: { ct_species: pick(TREES), ct_dbh_cm: Math.round(5 + rnd() * 20), ct_height: Math.round((2 + rnd() * 5) * 10) / 10, ct_health: pick(["healthy", "damaged_stressed"]) }, oid: ++oid, gid: `c${oid}`, root: x, parent: c, key: "cluster_trees" }; ct.raw = ct.a; add("cluster_trees", ct); (x.rel["all:cluster_trees"] = x.rel["all:cluster_trees"] || []).push(ct); }
+      }
+      SUB.forEach(([p]) => {
+        for (let g = 0; g < 1 + Math.floor(rnd() * 3); g++) { const c = { a: { [`${p}_gr_species`]: pick(GRASS), [`${p}_gr_count`]: Math.floor(rnd() * 30), [`${p}_gr_density`]: pick(["low", "med", "high"]), [`${p}_gr_height`]: pick(["prostrate", "low", "med", "tall"]) }, oid: ++oid, root: x, parent: x, key: `${p}_grass` }; c.raw = c.a; add(`${p}_grass`, c); (x.rel[`all:${p}_grass`] = x.rel[`all:${p}_grass`] || []).push(c); }
+        if (a[`${p}_regen`] === "yes") for (let g = 0; g < 1 + Math.floor(rnd() * 3); g++) { const c = { a: { [`${p}_rg_species`]: pick(TREES), [`${p}_rg_origin`]: pick(["Seed", "Stem_Resprout", "Root_Sucker"]), [`${p}_rg_height`]: pick(["low_less0.5m", "medium_0.5to1.3m", "high_1.3to5m"]) }, oid: ++oid, root: x, parent: x, key: `${p}_regeneration` }; c.raw = c.a; add(`${p}_regeneration`, c); (x.rel[`all:${p}_regeneration`] = x.rel[`all:${p}_regeneration`] || []).push(c); }
+        if (a[`${p}_shrubs`] === "yes") for (let g = 0; g < 1 + Math.floor(rnd() * 2); g++) { const c = { a: { [`${p}_sh_species`]: pick(SHRUB), [`${p}_sh_height`]: pick(["low_less_1m", "medium_1to3m", "high_more3m"]), [`${p}_sh_health`]: pick(["healthy", "damaged_stressed"]) }, oid: ++oid, root: x, parent: x, key: `${p}_shrub` }; c.raw = c.a; add(`${p}_shrub`, c); (x.rel[`all:${p}_shrub`] = x.rel[`all:${p}_shrub`] || []).push(c); }
+      });
+      if (ph.length) photos.push([x.oid, ph]);
+      recs.push(x);
+    }
+    return { recs, rel, photos };
+  }
+
   window.SURVEYS = [
+    /* ===================== 0. SURVEY 2 – PLOT SURVEY ===================== */
+    {
+      id: "survey2", page: "survey-2.html", tab: "Survey 2", navSub: "Plot Survey · Trees, grass, shrubs",
+      title: "Survey 2 · Plot Survey", subtitle: { en: "20 m × 50 m plots: abiotic conditions, large trees, 5 × 5 m sub-plots (regeneration, shrubs, grass)", pt: "Parcelas 20 m × 50 m: condições abióticas, árvores grandes, sub-parcelas 5 × 5 m (regeneração, arbustos, capim)" },
+      serviceUrl: "https://services8.arcgis.com/Yb7xytb4Ff2eEN6Y/arcgis/rest/services/survey123_3f37e4d53ff140aaa757b0903766ce6a_results/FeatureServer",
+      layerId: 0, related: S2_REL, demo: s2Demo, detailsLabel: { en: "Plot – abiotic conditions", pt: "Parcela – condições abióticas" },
+      dateField: "survey_date", photoIdField: "plot_number",
+      compute: (x) => {
+        const T = kids(x, "trees"), CT = kids(x, "cluster_trees");
+        x.a.n_trees = T.filter((c) => c.a.single_cluster !== "cluster").length + CT.length;
+        x.a.n_tree_species = new Set([...T.map((c) => c.a.tree_species), ...CT.map((c) => c.a.ct_species)].filter((v) => v && v !== "other")).size;
+        x.a.n_regen = kidsSub(x, "regeneration").length; x.a.n_shrubs = kidsSub(x, "shrub").length; x.a.n_grass = kidsSub(x, "grass").length;
+        x.a.regen_subplots = subF("regen").filter((f) => yes(x.a[f])).length;
+      },
+      fieldLabels: { n_trees: { en: "Trees", pt: "Árvores" }, n_tree_species: { en: "Tree species", pt: "Espécies de árvores" }, n_regen: { en: "Regeneration records", pt: "Registos de regeneração" },
+        n_shrubs: { en: "Shrub records", pt: "Registos de arbustos" }, n_grass: { en: "Grass records", pt: "Registos de capim" }, regen_subplots: { en: "Sub-plots with regeneration (of 5)", pt: "Sub-parcelas com regeneração (de 5)" } },
+      recordTitle: (x) => `${x.a.plot_number || "Plot"}`,
+      feed: { title: (x, h) => `${h.esc(x.a.plot_number || "—")} · ${h.esc(h.label("technician_name", x.a.technician_name))}`, sub: (x) => `${x.a.n_trees || 0} trees · ${x.a.n_tree_species || 0} species · ${x.a.regen_subplots || 0}/5 sub-plots with regeneration` },
+      colorBy: { field: "topo_position", colors: { upland: "--k2", slope: "--k3", bottomland: "--k1" } },
+      /* mapa: pontos das árvores (repeat "Tree quantification", camada 1), coloridos pelo estado de saúde; clicar abre a parcela */
+      map: { source: "trees", colorBy: { field: "tree_health", colors: { healthy: "--k1", damaged_stressed: "--k4" } },
+        title: (c, h) => `${c.root ? c.root.a.plot_number || "" : ""} · ${c.a.single_cluster === "cluster" ? "Cluster" : h.label("tree_species", c.a.tree_species)}` },
+      kpis: [
+        { label: { en: "Plots surveyed", pt: "Parcelas levantadas" }, value: (R) => R.length, sub: (R, h) => h.t("today_n", { n: R.filter((x) => x.created >= today0()).length }) },
+        { label: { en: "Large trees", pt: "Árvores grandes" }, value: (R) => R.reduce((s, x) => s + (x.a.n_trees || 0), 0), sub: (R) => `${R.reduce((s, x) => s + kids(x, "trees").filter((c) => c.a.single_cluster === "cluster").length, 0)} clusters` },
+        { label: { en: "Tree species", pt: "Espécies de árvores" }, value: (R) => new Set(R.flatMap((x) => [...kids(x, "trees").map((c) => c.a.tree_species), ...kids(x, "cluster_trees").map((c) => c.a.ct_species)]).filter((v) => v && v !== "other")).size, sub: (R) => { const n = R.reduce((s, x) => s + (x.a.n_trees || 0), 0); return R.length ? `${(n / R.length).toFixed(1)} trees / plot` : ""; } },
+        { label: { en: "Sub-plots with regeneration", pt: "Sub-parcelas com regeneração" }, value: (R) => { const n = R.reduce((s, x) => s + subF("regen").filter((f) => x.a[f]).length, 0); return n ? `${pct(R.reduce((s, x) => s + (x.a.regen_subplots || 0), 0), n)}%` : "—"; }, sub: (R) => `${R.reduce((s, x) => s + (x.a.n_regen || 0), 0)} regeneration records` },
+        { label: { en: "Shrub records", pt: "Registos de arbustos" }, value: (R) => R.reduce((s, x) => s + (x.a.n_shrubs || 0), 0), sub: (R) => `${new Set(R.flatMap((x) => kidsSub(x, "shrub").map((c) => SUB.map(([p]) => c.a[`${p}_sh_species`]).find(Boolean))).filter(Boolean)).size} species` },
+        { label: { en: "Grass records", pt: "Registos de capim" }, value: (R) => R.reduce((s, x) => s + (x.a.n_grass || 0), 0), sub: (R) => `${new Set(R.flatMap((x) => kidsSub(x, "grass").map((c) => SUB.map(([p]) => c.a[`${p}_gr_species`]).find(Boolean))).filter(Boolean)).size} species` }
+      ],
+      charts: [
+        { title: { en: "Large trees – species (top 12)", pt: "Árvores grandes – espécies (top 12)" }, kind: "cat", fields: ["tree_species", "ct_species"], source: ["trees", "cluster_trees"], top: 12, italic: true },
+        { title: { en: "Large trees – health", pt: "Árvores grandes – saúde" }, kind: "cat", fields: ["tree_health", "ct_health"], source: ["trees", "cluster_trees"], colors: { healthy: "--k1", damaged_stressed: "--k4" } },
+        { title: { en: "Health issues (single trees)", pt: "Problemas de saúde (árvores isoladas)" }, kind: "multi", fields: ["health_issues"], source: ["trees"] },
+        { title: { en: "Tree attributes (Yes)", pt: "Atributos das árvores (Sim)" }, kind: "yeslist", fields: ["mother_tree", "nurse_plant", "soil_stabilisation", "visibility"], source: ["trees"] },
+        { title: { en: "DBH class (cm)", pt: "Classe de DAP (cm)" }, kind: "hist", fields: ["dbh_cm", "ct_dbh_cm"], source: ["trees", "cluster_trees"], bins: [0, 10, 20, 30, 50, 1000] },
+        { title: { en: "Single tree / cluster", pt: "Árvore isolada / cluster" }, kind: "cat", fields: ["single_cluster"], source: ["trees"] },
+        { title: { en: "Regeneration evidence by sub-plot (Yes)", pt: "Evidência de regeneração por sub-parcela (Sim)" }, kind: "yeslist", fields: subF("regen"), labels: subLabels("regen") },
+        { title: { en: "Regeneration – species", pt: "Regeneração – espécies" }, kind: "cat", fields: subF("rg_species"), source: subF("regeneration"), top: 10, italic: true },
+        { title: { en: "Regeneration – origin", pt: "Regeneração – origem" }, kind: "cat", fields: subF("rg_origin"), source: subF("regeneration") },
+        { title: { en: "Regeneration – height class", pt: "Regeneração – classe de altura" }, kind: "cat", fields: subF("rg_height"), source: subF("regeneration") },
+        { title: { en: "Shrubs to record by sub-plot (Yes)", pt: "Arbustos por sub-parcela (Sim)" }, kind: "yeslist", fields: subF("shrubs"), labels: subLabels("shrubs") },
+        { title: { en: "Shrubs – species", pt: "Arbustos – espécies" }, kind: "cat", fields: subF("sh_species"), source: subF("shrub"), top: 10, italic: true },
+        { title: { en: "Grass – species (top 12)", pt: "Capim – espécies (top 12)" }, kind: "cat", fields: subF("gr_species"), source: subF("grass"), top: 12, italic: true },
+        { title: { en: "Grass – density", pt: "Capim – densidade" }, kind: "cat", fields: subF("gr_density"), source: subF("grass") },
+        { title: { en: "Grass – height", pt: "Capim – altura" }, kind: "cat", fields: subF("gr_height"), source: subF("grass") },
+        { title: { en: "Topographical position", pt: "Posição topográfica" }, kind: "cat", fields: ["topo_position"], colorFrom: "colorBy" },
+        { title: { en: "Estimated slope", pt: "Declive estimado" }, kind: "cat", fields: ["slope_pct"], order: true },
+        { title: { en: "Soil texture", pt: "Textura do solo" }, kind: "cat", fields: ["soil_texture"] },
+        { title: { en: "Soil drainage", pt: "Drenagem do solo" }, kind: "cat", fields: ["soil_drainage"] },
+        { title: { en: "Soil colour", pt: "Cor do solo" }, kind: "cat", fields: ["soil_colour"] },
+        { title: { en: "Soil visible evidence", pt: "Evidências visíveis no solo" }, kind: "multi", fields: ["soil_evidence"] },
+        { title: { en: "Site signs (Yes)", pt: "Sinais no local (Sim)" }, kind: "yeslist", fields: ["terrain_instability", "drainage_line", "erosion", "salinity", "waterlogging"] },
+        { title: { en: "Litter cover", pt: "Cobertura de folhada" }, kind: "cat", fields: ["litter_cover"] },
+        { title: { en: "Biological activity", pt: "Atividade biológica" }, kind: "cat", fields: ["bio_activity"] }
+      ],
+      filters: ["technician_name", "topo_position", "soil_texture", "slope_pct"],
+      columns: ["plot_number", "survey_date", "technician_name", "topo_position", "slope_pct", "soil_texture", "n_trees", "n_tree_species", "regen_subplots", "n_shrubs", "n_grass"],
+      photos: [{ field: "tree_image", label: { en: "Tree", pt: "Árvore" } }, { field: "trunk_image", label: { en: "Trunk", pt: "Tronco" } }, { field: "leaves_image", label: { en: "Leaves / fruit", pt: "Folhas / fruto" } }]
+    },
+
     /* ===================== 1. SURVEY 4 ===================== */
     {
       id: "survey4", page: "index.html", tab: "Survey 4", navSub: "Retention · Translocation · Removal",
