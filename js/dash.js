@@ -222,6 +222,7 @@
   const pick = (o, ks) => Object.fromEntries(ks.filter((k) => k in o).map((k) => [k, o[k]]));
   const kidsOf = (R, keys) => R.flatMap((x) => keys.flatMap((k) => (x.rel && x.rel[`all:${k}`]) || []));
   function ingest(recs) {
+    if (!REL.length && SV.compute) linkDone(recs);   // campos calculados também sem tabelas relacionadas
     S.recs = recs;
     const fresh = recs.filter((x) => !S.seen.has(x.gid));
     if (!S.first && fresh.length) { fresh.forEach((x) => S.fresh.add(x.gid)); toast(t("toast_new", { n: fresh.length, r: fresh.length === 1 ? t("rec1") : t("recn") })); }
@@ -251,7 +252,7 @@
     const isYes = (v) => /^(yes|sim|y|true|1)$/i.test(String(v).trim());
     const lab = (f) => (c.labels && c.labels[f] ? L(c.labels[f]) : fieldLabel(f));
     if (c.kind === "yeslist") return fields.map((f) => { const ans = R.filter((x) => x.a[f]); const y = ans.filter((x) => isYes(x.a[f])).length; return { label: lab(f), n: y, display: `${y} / ${ans.length}` }; });
-    if (c.kind === "yesrate") return fields.map((f) => { const ans = R.filter((x) => x.a[f]); const y = ans.filter((x) => isYes(x.a[f])).length; const p = ans.length ? Math.round((y / ans.length) * 100) : 0;
+    if (c.kind === "yesrate") return fields.map((f) => { const ans = R.filter((x) => x.a[f] && !/^(na|n\/a)$/i.test(String(x.a[f]))); const y = ans.filter((x) => isYes(x.a[f])).length; const p = ans.length ? Math.round((y / ans.length) * 100) : 0;
       return { label: lab(f), n: p, display: ans.length ? `${p}%` : "—", max: 100, color: p >= 90 ? "--s-alive" : p >= 70 ? "--s-stressed" : "--s-dead" }; });
     if (c.kind === "hist") {
       const b = c.bins; const out = b.slice(0, -1).map((lo, i) => ({ label: `${lo}–${b[i + 1] - 1}`, n: 0 }));

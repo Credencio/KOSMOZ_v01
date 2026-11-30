@@ -23,6 +23,9 @@ window.PLATFORM = { title: "Ecological Monitoring Platform", pollSeconds: 30, po
   const hstFails = (x) => { let n = 0, any = false; HST_CHECKS.forEach((f) => { if (x.a[f]) { any = true; if (!yes(x.a[f])) n++; } });
     HST_NEG.forEach((f) => { if (x.a[f]) { any = true; if (yes(x.a[f])) n++; } }); return any ? n : null; };
   const THREAT = /\((CR|EN|VU)\)/;
+  /* ---------- RBOH Nursery ---------- */
+  const RB_INC = { tree: "Tagged tree", outside: "Outside footprint", wildlife: "Wildlife", spill: "Spill", heritage: "Heritage", other: "Other" };
+  const rbFootprint = (R) => { const r = R.filter((x) => num(x.a.approved_footprint) > 0).sort((a, b) => b.created - a.created)[0]; return r ? num(r.a.approved_footprint) : null; };
 
   /* ---------- Survey 2 (Plot Survey): parcela + repeats ---------- */
   const SUB = [["ul", "Upper Left", "Sup. esquerda"], ["ur", "Upper Right", "Sup. direita"], ["bl", "Bottom Left", "Inf. esquerda"], ["br", "Bottom Right", "Inf. direita"], ["ce", "Center", "Centro"]];
@@ -250,6 +253,64 @@ window.PLATFORM = { title: "Ecological Monitoring Platform", pollSeconds: 30, po
         { field: "hazard_photo", label: { en: "Hazard", pt: "Perigo" } }, { field: "nc_photo", label: { en: "Non-conformity", pt: "Não-conformidade" } },
         { field: "operators_photo", label: { en: "Operators", pt: "Operadores" } }, { field: "envrisk_photo", label: { en: "Environmental", pt: "Ambiental" } }],
       hiddenPhotos: ["inspector_signature", "supervisor_signature"]
+    },
+    /* ===================== 5. RBOH NURSERY – CLEARING & TOPSOIL ===================== */
+    {
+      id: "rboh", page: "rboh.html", tab: "RBOH Nursery", navSub: "Clearing · Topsoil · Incidents",
+      title: "RBOH Nursery · Clearing and Topsoil", subtitle: { en: "Pre-start inspection, daily clearing, topsoil piles and checks, incidents and end of clearing", pt: "Inspeção inicial, desmatação diária, pilhas e verificações de solo, incidentes e fecho" },
+      serviceUrl: "https://services8.arcgis.com/Yb7xytb4Ff2eEN6Y/arcgis/rest/services/service_803c596e90be4b9ea69950e02b108653/FeatureServer",
+      layerId: 0,
+      dateField: "record_date", photoIdField: "record_type",
+      compute: (x) => { const a = x.a;
+        a.act_what = a.record_type === "check" && a.c_action ? a.c_action : a.record_type === "incident" ? (a.i_action || a.i_what) : a.record_type === "pre_start" && a.pre_released === "no" ? "Not yet released for clearing" : null;
+        a.act_where = a.record_type === "check" ? `Pile ${a.c_pile || "?"}` : a.record_type === "incident" ? (RB_INC[a.i_type] || "Incident") + (a.i_severity === "critical" ? " · CRITICAL" : "") : "Pre-start"; },
+      recordTitle: (x, h) => `${h.label("record_type", x.a.record_type)}${x.a.p_id || x.a.c_pile ? " · " + (x.a.p_id || x.a.c_pile) : ""}${x.a.i_type ? " · " + h.label("i_type", x.a.i_type) : ""}`,
+      feed: {
+        title: (x, h) => `${h.esc(h.label("record_type", x.a.record_type) || "—")}${x.a.p_id || x.a.c_pile ? " · " + h.esc(x.a.p_id || x.a.c_pile) : ""}${x.a.i_severity === "critical" ? ' <span class="badge danger">CRITICAL</span>' : ""}`,
+        sub: (x, h) => `${h.esc(x.a.recorded_by || "—")}${x.a.d_area != null ? ` · ${x.a.d_area} m²` : ""}${x.a.p_volume != null ? ` · ${x.a.p_volume} m³` : ""}${x.a.i_type ? " · " + h.esc(h.label("i_type", x.a.i_type)) : ""}`
+      },
+      colorBy: { field: "record_type", colors: { pre_start: "--k1", daily: "--k2", pile: "--k3", check: "--k5", monthly: "--k6", incident: "--s-dead", end: "--k7" } },
+      kpis: [
+        { label: { en: "Records", pt: "Registos" }, value: (R) => R.length, sub: (R, h) => h.t("today_n", { n: R.filter((x) => x.created >= today0()).length }) },
+        { label: { en: "Area cleared (m²)", pt: "Área desmatada (m²)" }, value: (R) => Math.round(R.reduce((s, x) => s + (num(x.a.d_area) || 0), 0)).toLocaleString(),
+          sub: (R) => { const fp = rbFootprint(R); const a = R.reduce((s, x) => s + (num(x.a.d_area) || 0), 0); return fp ? `${pct(a, fp)}% of ${fp.toLocaleString()} m² approved${a > fp ? " ⚠" : ""}` : `${R.filter((x) => x.a.record_type === "daily").length} clearing days`; } },
+        { label: { en: "Topsoil stripped (m³)", pt: "Solo arável removido (m³)" }, value: (R) => Math.round(R.filter((x) => x.a.record_type === "pile" && x.a.p_type === "topsoil").reduce((s, x) => s + (num(x.a.p_volume) || 0), 0)).toLocaleString(),
+          sub: (R) => `${new Set(R.filter((x) => x.a.record_type === "pile").map((x) => x.a.p_id)).size} piles · ${R.filter((x) => x.a.record_type === "pile" && x.a.p_20m === "no").length} < 20 m from water` },
+        { label: { en: "Topsoil checks with problems", pt: "Verificações de solo com problemas" }, value: (R) => R.filter((x) => x.a.record_type === "check" && x.a.c_problem === "yes").length, sub: (R) => `of ${R.filter((x) => x.a.record_type === "check").length} checks` },
+        { label: { en: "Incidents", pt: "Incidentes" }, value: (R) => R.filter((x) => x.a.record_type === "incident").length, sub: (R) => `${R.filter((x) => x.a.i_severity === "critical").length} critical · ${R.filter((x) => x.a.record_type === "daily" && x.a.d_trees === "yes").length} day(s) with trees cleared` },
+        { label: { en: "Released for clearing", pt: "Libertado para desmatação" }, value: (R) => { const p = R.filter((x) => x.a.record_type === "pre_start").sort((a, b) => b.created - a.created)[0]; return p ? (p.a.pre_released === "yes" ? "Yes" : "No") : "—"; },
+          sub: (R, h) => { const p = R.filter((x) => x.a.record_type === "pre_start").sort((a, b) => b.created - a.created)[0]; return p ? `${p.a.pre_released_by || p.a.recorded_by || ""} · ${h.fmtDate ? h.fmtDate(p.a.pre_released_date || p.a.record_date) : ""}` : "no pre-start inspection yet"; } }
+      ],
+      charts: [
+        { title: { en: "Records by type", pt: "Registos por tipo" }, kind: "cat", fields: ["record_type"], colorFrom: "colorBy", order: true },
+        { title: { en: "Pre-start inspection (% Yes)", pt: "Inspeção inicial (% Sim)" }, kind: "yesrate", fields: ["pre_fence", "pre_fence_pos", "pre_nogo", "pre_trees", "pre_buffer", "pre_fauna", "pre_heritage", "pre_access"], wide: true,
+          labels: { pre_fence: { en: "Fence complete, ≥ 2.5 m", pt: "Vedação completa, ≥ 2,5 m" }, pre_fence_pos: { en: "Fence matches footprint", pt: "Vedação na área aprovada" }, pre_nogo: { en: "No-go areas signed", pt: "Zonas interditas sinalizadas" }, pre_trees: { en: "Retained trees tagged & protected", pt: "Árvores retidas marcadas" }, pre_buffer: { en: "20 m watercourse buffer", pt: "Buffer de 20 m" }, pre_fauna: { en: "Nests / burrows / animals", pt: "Ninhos / tocas / animais" }, pre_heritage: { en: "No graves / heritage / protected plants", pt: "Sem campas / património / plantas protegidas" }, pre_access: { en: "Access routes marked", pt: "Acessos marcados" } } },
+        { title: { en: "Daily clearing checks (% Yes)", pt: "Verificações diárias (% Sim)" }, kind: "yesrate", fields: ["d_tagged_ok", "d_fence_ok"],
+          labels: { d_tagged_ok: { en: "Tagged trees undamaged", pt: "Árvores marcadas intactas" }, d_fence_ok: { en: "Fencing & no-go markers", pt: "Vedação e marcos" } } },
+        { title: { en: "Vegetation cleared (days)", pt: "Vegetação desmatada (dias)" }, kind: "yeslist", fields: ["d_trees", "d_shrubs", "d_grass"],
+          labels: { d_trees: { en: "Trees", pt: "Árvores" }, d_shrubs: { en: "Shrubs", pt: "Arbustos" }, d_grass: { en: "Grass", pt: "Capim" } } },
+        { title: { en: "Dust suppression", pt: "Controlo de poeira" }, kind: "cat", fields: ["d_dust"] },
+        { title: { en: "Topsoil pile condition", pt: "Estado das pilhas" }, kind: "cat", fields: ["c_condition"], order: true, colors: { good: "--s-alive", fair: "--s-stressed", poor: "--s-dead" } },
+        { title: { en: "Erosion", pt: "Erosão" }, kind: "cat", fields: ["c_erosion"], order: true, colors: { none: "--s-alive", minor: "--s-stressed", serious: "--s-dead" } },
+        { title: { en: "Contamination", pt: "Contaminação" }, kind: "cat", fields: ["c_contam"], order: true, colors: { none: "--s-alive", suspected: "--s-stressed", yes: "--s-dead" } },
+        { title: { en: "Pile protection (% Yes)", pt: "Proteção das pilhas (% Sim)" }, kind: "yesrate", fields: ["p_20m", "p_sandbags", "c_cover", "c_gps_ok"],
+          labels: { p_20m: { en: "> 20 m from watercourse", pt: "> 20 m da linha de água" }, p_sandbags: { en: "Sandbags & cover (new pile)", pt: "Sacos e cobertura (nova)" }, c_cover: { en: "Sandbags & cover (checks)", pt: "Sacos e cobertura (verificações)" }, c_gps_ok: { en: "Pile in recorded place", pt: "Pilha no local registado" } } },
+        { title: { en: "Weeds", pt: "Infestantes" }, kind: "cat", fields: ["c_weeds"], order: true },
+        { title: { en: "Intended end use of piles", pt: "Uso previsto das pilhas" }, kind: "cat", fields: ["p_end_use"] },
+        { title: { en: "Incidents by type", pt: "Incidentes por tipo" }, kind: "cat", fields: ["i_type"] },
+        { title: { en: "Incident severity", pt: "Gravidade dos incidentes" }, kind: "cat", fields: ["i_severity"], colors: { critical: "--s-dead", other: "--s-stressed" } },
+        { title: { en: "Records by person", pt: "Registos por pessoa" }, kind: "cat", fields: ["recorded_by"], top: 10 }
+      ],
+      actions: { when: (x) => !!x.a.act_what, what: "act_what", who: "recorded_by", due: "_none", where: "act_where" },
+      filters: ["record_type", "recorded_by", "c_pile", "i_type"],
+      columns: ["record_date", "record_type", "recorded_by", "recorder_role", "d_area", "p_id", "p_type", "p_volume", "c_pile", "c_condition", "i_type", "i_severity", "i_reported"],
+      photos: [{ field: "d_photo_before", label: { en: "Before clearing", pt: "Antes" } }, { field: "d_photo_after", label: { en: "After clearing", pt: "Depois" } },
+        { field: "p_photo", label: { en: "Topsoil pile", pt: "Pilha" } }, { field: "c_photo", label: { en: "Pile check", pt: "Verificação" } },
+        { field: "i_photo1", label: { en: "Incident 1", pt: "Incidente 1" } }, { field: "i_photo2", label: { en: "Incident 2", pt: "Incidente 2" } }, { field: "i_photo3", label: { en: "Incident 3", pt: "Incidente 3" } },
+        { field: "e_photo1", label: { en: "Final 1", pt: "Final 1" } }, { field: "e_photo2", label: { en: "Final 2", pt: "Final 2" } }, { field: "e_photo3", label: { en: "Final 3", pt: "Final 3" } },
+        { field: "pre_photo1", label: { en: "Pre-start: fence", pt: "Inicial: vedação" } }, { field: "pre_photo2", label: { en: "Pre-start: no-go / trees", pt: "Inicial: interditas / árvores" } },
+        { field: "c_approval_doc", label: { en: "Topsoil approval", pt: "Aprovação de solo" } }],
+      hiddenPhotos: ["pre_signature", "e_signature"]
     }
   ];
 })();

@@ -1878,5 +1878,863 @@ window.SCHEMAS = {
     "critical": "Critical (stop the activity)"
    }
   }
+ },
+ "rboh": {
+  "title": "RBOH Nursery Clearing and Topsoil",
+  "groups": [
+   {
+    "name": "grp_header",
+    "label": "Record details",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "record_type",
+      "type": "select_one",
+      "label": "Type of record",
+      "list": "record_type"
+     },
+     {
+      "name": "record_date",
+      "type": "date",
+      "label": "Date"
+     },
+     {
+      "name": "recorded_by",
+      "type": "text",
+      "label": "Name of the person recording"
+     },
+     {
+      "name": "recorder_role",
+      "type": "text",
+      "label": "Role / company"
+     },
+     {
+      "name": "approved_footprint",
+      "type": "decimal",
+      "label": "Approved nursery footprint (m²)",
+      "relevant": "${record_type}='pre_start' or ${record_type}='end'"
+     }
+    ]
+   },
+   {
+    "name": "grp_location",
+    "label": "Location",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "location",
+      "type": "geopoint",
+      "label": "Location (GPS)"
+     },
+     {
+      "name": "project",
+      "type": "calculate",
+      "label": "project"
+     },
+     {
+      "name": "record_type_label",
+      "type": "calculate",
+      "label": "record_type_label"
+     }
+    ]
+   },
+   {
+    "name": "grp_pre",
+    "label": "A. Pre-start inspection (before any clearing)",
+    "relevant": "${record_type}='pre_start'",
+    "fields": [
+     {
+      "name": "pre_fence",
+      "type": "select_one",
+      "label": "Fence runs all the way round the approved footprint, no gaps, at least 2.5 m high with shade cloth",
+      "list": "yna"
+     },
+     {
+      "name": "pre_fence_note",
+      "type": "text",
+      "label": "Explain what is wrong and the action needed",
+      "relevant": "${pre_fence}='no'"
+     },
+     {
+      "name": "pre_fence_pos",
+      "type": "select_one",
+      "label": "Fence position matches the approved footprint on the plan (pegs or GPS checked)",
+      "list": "yna"
+     },
+     {
+      "name": "pre_fence_pos_note",
+      "type": "text",
+      "label": "Explain what is wrong and the action needed",
+      "relevant": "${pre_fence_pos}='no'"
+     },
+     {
+      "name": "pre_nogo",
+      "type": "select_one",
+      "label": "No-go areas are marked with signs",
+      "list": "yna"
+     },
+     {
+      "name": "pre_nogo_note",
+      "type": "text",
+      "label": "Explain what is wrong and the action needed",
+      "relevant": "${pre_nogo}='no'"
+     },
+     {
+      "name": "pre_trees",
+      "type": "select_one",
+      "label": "Trees marked for retention in and next to the footprint are identifiable (tagged or marked) and protected. Any specimen trees are fenced to the drip line.",
+      "list": "yna"
+     },
+     {
+      "name": "pre_trees_note",
+      "type": "text",
+      "label": "Explain what is wrong and the action needed",
+      "relevant": "${pre_trees}='no'"
+     },
+     {
+      "name": "pre_buffer",
+      "type": "select_one",
+      "label": "20 m watercourse buffer marked (N/A if no watercourse nearby)",
+      "list": "yna"
+     },
+     {
+      "name": "pre_buffer_note",
+      "type": "text",
+      "label": "Explain what is wrong and the action needed",
+      "relevant": "${pre_buffer}='no'"
+     },
+     {
+      "name": "pre_fauna",
+      "type": "select_one",
+      "label": "Area walked for nests, burrows and animals: none, or ecologist informed",
+      "list": "yna"
+     },
+     {
+      "name": "pre_fauna_note",
+      "type": "text",
+      "label": "Explain what is wrong and the action needed",
+      "relevant": "${pre_fauna}='no'"
+     },
+     {
+      "name": "pre_heritage",
+      "type": "select_one",
+      "label": "No signs of graves, heritage items or protected plants in the footprint",
+      "list": "yna"
+     },
+     {
+      "name": "pre_heritage_note",
+      "type": "text",
+      "label": "Explain what is wrong and the action needed",
+      "relevant": "${pre_heritage}='no'"
+     },
+     {
+      "name": "pre_access",
+      "type": "select_one",
+      "label": "Access routes marked, machines kept to those routes",
+      "list": "yna"
+     },
+     {
+      "name": "pre_access_note",
+      "type": "text",
+      "label": "Explain what is wrong and the action needed",
+      "relevant": "${pre_access}='no'"
+     },
+     {
+      "name": "pre_photo1",
+      "type": "image",
+      "label": "Photo – fence / footprint"
+     },
+     {
+      "name": "pre_photo2",
+      "type": "image",
+      "label": "Photo – no-go area / tagged trees"
+     },
+     {
+      "name": "pre_released",
+      "type": "select_one",
+      "label": "RELEASED FOR CLEARING by IPP/KGR Sustainability or qualified person",
+      "list": "yn"
+     },
+     {
+      "name": "pre_released_by",
+      "type": "text",
+      "label": "Released by (name and role)",
+      "relevant": "${pre_released}='yes'"
+     },
+     {
+      "name": "pre_released_date",
+      "type": "date",
+      "label": "Release date",
+      "relevant": "${pre_released}='yes'"
+     },
+     {
+      "name": "pre_signature",
+      "type": "image",
+      "label": "Signature",
+      "relevant": "${pre_released}='yes'"
+     },
+     {
+      "name": "pre_notes",
+      "type": "text",
+      "label": "Notes"
+     }
+    ]
+   },
+   {
+    "name": "grp_daily",
+    "label": "Daily clearing",
+    "relevant": "${record_type}='daily'",
+    "fields": [
+     {
+      "name": "d_area",
+      "type": "decimal",
+      "label": "Area cleared today (m²)"
+     },
+     {
+      "name": "d_trees",
+      "type": "select_one",
+      "label": "Trees cleared",
+      "list": "yn"
+     },
+     {
+      "name": "d_shrubs",
+      "type": "select_one",
+      "label": "Shrubs cleared",
+      "list": "yn"
+     },
+     {
+      "name": "d_grass",
+      "type": "select_one",
+      "label": "Grass cleared",
+      "list": "yn"
+     },
+     {
+      "name": "d_photo_before",
+      "type": "image",
+      "label": "Photo before clearing"
+     },
+     {
+      "name": "d_photo_after",
+      "type": "image",
+      "label": "Photo after clearing"
+     },
+     {
+      "name": "d_tagged_ok",
+      "type": "select_one",
+      "label": "Tagged trees checked and undamaged",
+      "list": "yn"
+     },
+     {
+      "name": "d_fence_ok",
+      "type": "select_one",
+      "label": "Fencing and no-go markers checked",
+      "list": "yn"
+     },
+     {
+      "name": "d_dust",
+      "type": "select_one",
+      "label": "Dust suppression done",
+      "list": "dust"
+     },
+     {
+      "name": "d_fuel",
+      "type": "decimal",
+      "label": "Fuel delivered to site (litres)"
+     },
+     {
+      "name": "d_machines",
+      "type": "text",
+      "label": "Machines and routes used"
+     },
+     {
+      "name": "d_notes",
+      "type": "text",
+      "label": "Notes"
+     }
+    ]
+   },
+   {
+    "name": "grp_pile",
+    "label": "Topsoil pile – new pile",
+    "relevant": "${record_type}='pile'",
+    "fields": [
+     {
+      "name": "p_id",
+      "type": "select_one",
+      "label": "Pile ID",
+      "list": "pile"
+     },
+     {
+      "name": "p_type",
+      "type": "select_one",
+      "label": "Type",
+      "list": "soil_type"
+     },
+     {
+      "name": "p_volume",
+      "type": "decimal",
+      "label": "Volume stripped (m³)"
+     },
+     {
+      "name": "p_20m",
+      "type": "select_one",
+      "label": "More than 20 m from a watercourse",
+      "list": "yn"
+     },
+     {
+      "name": "p_sandbags",
+      "type": "select_one",
+      "label": "Sandbags round the base and hessian cover in place",
+      "list": "yn"
+     },
+     {
+      "name": "p_end_use",
+      "type": "select_one",
+      "label": "Intended end use",
+      "list": "end_use"
+     },
+     {
+      "name": "p_must_move",
+      "type": "select_one",
+      "label": "Does the pile have to move?",
+      "list": "yn"
+     },
+     {
+      "name": "p_new_location",
+      "type": "text",
+      "label": "Planned new location",
+      "relevant": "${p_must_move}='yes'"
+     },
+     {
+      "name": "p_photo",
+      "type": "image",
+      "label": "Photo of the pile"
+     },
+     {
+      "name": "p_notes",
+      "type": "text",
+      "label": "Notes"
+     }
+    ]
+   },
+   {
+    "name": "grp_check",
+    "label": "Topsoil check",
+    "relevant": "${record_type}='check'",
+    "fields": [
+     {
+      "name": "c_pile",
+      "type": "select_one",
+      "label": "Pile ID",
+      "list": "pile"
+     },
+     {
+      "name": "c_type",
+      "type": "select_one",
+      "label": "Check type",
+      "list": "check_type"
+     },
+     {
+      "name": "c_condition",
+      "type": "select_one",
+      "label": "Overall condition",
+      "list": "condition"
+     },
+     {
+      "name": "c_erosion",
+      "type": "select_one",
+      "label": "Erosion",
+      "list": "erosion"
+     },
+     {
+      "name": "c_contam",
+      "type": "select_one",
+      "label": "Contamination (fuel, waste, traffic)",
+      "list": "contam"
+     },
+     {
+      "name": "c_cover",
+      "type": "select_one",
+      "label": "Sandbags and cover in place",
+      "list": "yn"
+     },
+     {
+      "name": "c_weeds",
+      "type": "select_one",
+      "label": "Weeds",
+      "list": "weeds"
+     },
+     {
+      "name": "c_watered",
+      "type": "select_one",
+      "label": "Watered",
+      "list": "water"
+     },
+     {
+      "name": "c_volume",
+      "type": "decimal",
+      "label": "Volume re-measured (m³)",
+      "relevant": "${c_type}='monthly'"
+     },
+     {
+      "name": "c_gps_ok",
+      "type": "select_one",
+      "label": "GPS location checked (pile still in its recorded place)",
+      "list": "yn",
+      "relevant": "${c_type}='monthly'"
+     },
+     {
+      "name": "c_moved",
+      "type": "select_one",
+      "label": "Has topsoil been moved, used or removed from this pile since the last check?",
+      "list": "yn"
+     },
+     {
+      "name": "c_approval",
+      "type": "select_one",
+      "label": "Written approval from IPP/KGR Sustainability?",
+      "list": "yn",
+      "relevant": "${c_moved}='yes'"
+     },
+     {
+      "name": "c_approval_doc",
+      "type": "image",
+      "label": "Photo of the written approval",
+      "relevant": "${c_approval}='yes'"
+     },
+     {
+      "name": "c_photo",
+      "type": "image",
+      "label": "Photo of the pile"
+     },
+     {
+      "name": "c_problem",
+      "type": "calculate",
+      "label": "c_problem"
+     },
+     {
+      "name": "c_action",
+      "type": "text",
+      "label": "Action needed"
+     },
+     {
+      "name": "c_notes",
+      "type": "text",
+      "label": "Notes"
+     }
+    ]
+   },
+   {
+    "name": "grp_month",
+    "label": "Monthly site check",
+    "relevant": "${record_type}='monthly'",
+    "fields": [
+     {
+      "name": "m_month",
+      "type": "select_one",
+      "label": "Month",
+      "list": "month"
+     },
+     {
+      "name": "m_water",
+      "type": "decimal",
+      "label": "Water used for dust control and topsoil piles (litres)"
+     },
+     {
+      "name": "m_water_source",
+      "type": "text",
+      "label": "Water source"
+     },
+     {
+      "name": "m_veg_waste",
+      "type": "decimal",
+      "label": "Vegetation waste removed from site (m³)"
+     },
+     {
+      "name": "m_notes",
+      "type": "text",
+      "label": "Notes"
+     }
+    ]
+   },
+   {
+    "name": "grp_inc",
+    "label": "Incident",
+    "relevant": "${record_type}='incident'",
+    "fields": [
+     {
+      "name": "i_time",
+      "type": "time",
+      "label": "Time of incident"
+     },
+     {
+      "name": "i_type",
+      "type": "select_one",
+      "label": "Type",
+      "list": "incident_type"
+     },
+     {
+      "name": "i_severity",
+      "type": "select_one",
+      "label": "Severity",
+      "list": "severity"
+     },
+     {
+      "name": "i_tree_species",
+      "type": "text",
+      "label": "Tree species",
+      "relevant": "${i_type}='tree'"
+     },
+     {
+      "name": "i_tree_dbh",
+      "type": "decimal",
+      "label": "Tree size – DBH (cm)",
+      "relevant": "${i_type}='tree'"
+     },
+     {
+      "name": "i_tree_damage",
+      "type": "select_one",
+      "label": "Damaged or removed?",
+      "list": "tree_damage",
+      "relevant": "${i_type}='tree'"
+     },
+     {
+      "name": "i_out_what",
+      "type": "text",
+      "label": "What was cleared outside the footprint",
+      "relevant": "${i_type}='outside'"
+     },
+     {
+      "name": "i_out_area",
+      "type": "decimal",
+      "label": "Approximate area cleared outside the footprint (m²)",
+      "relevant": "${i_type}='outside'"
+     },
+     {
+      "name": "i_out_where",
+      "type": "text",
+      "label": "Where (description)",
+      "relevant": "${i_type}='outside'"
+     },
+     {
+      "name": "i_wl_species",
+      "type": "text",
+      "label": "Animal species",
+      "relevant": "${i_type}='wildlife'"
+     },
+     {
+      "name": "i_wl_type",
+      "type": "select_one",
+      "label": "Wildlife incident type",
+      "list": "wildlife_type",
+      "relevant": "${i_type}='wildlife'"
+     },
+     {
+      "name": "i_spill_type",
+      "type": "select_one",
+      "label": "Spill type",
+      "list": "spill_type",
+      "relevant": "${i_type}='spill'"
+     },
+     {
+      "name": "i_spill_product",
+      "type": "text",
+      "label": "Product spilled",
+      "relevant": "${i_type}='spill'"
+     },
+     {
+      "name": "i_spill_volume",
+      "type": "decimal",
+      "label": "Volume spilled (litres)",
+      "relevant": "${i_type}='spill'"
+     },
+     {
+      "name": "i_spill_cleanup",
+      "type": "text",
+      "label": "Clean-up action",
+      "relevant": "${i_type}='spill'"
+     },
+     {
+      "name": "i_her_stopped",
+      "type": "select_one",
+      "label": "Work stopped",
+      "list": "yn",
+      "relevant": "${i_type}='heritage'"
+     },
+     {
+      "name": "i_her_buffer",
+      "type": "select_one",
+      "label": "50 m buffer put in place",
+      "list": "yn",
+      "relevant": "${i_type}='heritage'"
+     },
+     {
+      "name": "i_her_drc",
+      "type": "select_one",
+      "label": "DRC notified",
+      "list": "yn",
+      "relevant": "${i_type}='heritage'"
+     },
+     {
+      "name": "i_her_drc_when",
+      "type": "dateTime",
+      "label": "Date and time DRC notified",
+      "relevant": "${i_her_drc}='yes'"
+     },
+     {
+      "name": "i_other_type",
+      "type": "text",
+      "label": "Describe the type of incident",
+      "relevant": "${i_type}='other'"
+     },
+     {
+      "name": "i_what",
+      "type": "text",
+      "label": "What happened"
+     },
+     {
+      "name": "i_action",
+      "type": "text",
+      "label": "Action taken"
+     },
+     {
+      "name": "i_photo1",
+      "type": "image",
+      "label": "Photo 1"
+     },
+     {
+      "name": "i_photo2",
+      "type": "image",
+      "label": "Photo 2"
+     },
+     {
+      "name": "i_photo3",
+      "type": "image",
+      "label": "Photo 3"
+     },
+     {
+      "name": "i_reported",
+      "type": "select_one",
+      "label": "Reported to IPP/KGR Sustainability",
+      "list": "yn"
+     },
+     {
+      "name": "i_reported_when",
+      "type": "dateTime",
+      "label": "Date and time reported",
+      "relevant": "${i_reported}='yes'"
+     },
+     {
+      "name": "i_hours_to_report",
+      "type": "calculate",
+      "label": "i_hours_to_report"
+     }
+    ]
+   },
+   {
+    "name": "grp_end",
+    "label": "B. End of clearing",
+    "relevant": "${record_type}='end'",
+    "fields": [
+     {
+      "name": "e_area",
+      "type": "decimal",
+      "label": "Total area cleared (m²)"
+     },
+     {
+      "name": "e_within",
+      "type": "calculate",
+      "label": "e_within"
+     },
+     {
+      "name": "e_trees",
+      "type": "select_one",
+      "label": "Any trees cleared (from daily records)",
+      "list": "yn"
+     },
+     {
+      "name": "e_topsoil",
+      "type": "decimal",
+      "label": "Total topsoil stripped (m³)"
+     },
+     {
+      "name": "e_piles",
+      "type": "integer",
+      "label": "Number of topsoil piles recorded"
+     },
+     {
+      "name": "e_piles_ok",
+      "type": "select_one",
+      "label": "Every topsoil pile has GPS location, volume and is more than 20 m from a watercourse",
+      "list": "yn"
+     },
+     {
+      "name": "e_mulch",
+      "type": "select_one",
+      "label": "Chipped plant material kept in its own heap, separate from topsoil",
+      "list": "yn"
+     },
+     {
+      "name": "e_photo1",
+      "type": "image",
+      "label": "Final photo of cleared area 1"
+     },
+     {
+      "name": "e_photo2",
+      "type": "image",
+      "label": "Final photo of cleared area 2"
+     },
+     {
+      "name": "e_photo3",
+      "type": "image",
+      "label": "Final photo of cleared area 3"
+     },
+     {
+      "name": "e_confirmed",
+      "type": "select_one",
+      "label": "IPP/KGR Sustainability confirms clearing stayed inside the footprint",
+      "list": "yn"
+     },
+     {
+      "name": "e_confirmed_by",
+      "type": "text",
+      "label": "Confirmed by (name and role)",
+      "relevant": "${e_confirmed}='yes'"
+     },
+     {
+      "name": "e_signature",
+      "type": "image",
+      "label": "Signature",
+      "relevant": "${e_confirmed}='yes'"
+     },
+     {
+      "name": "e_notes",
+      "type": "text",
+      "label": "Notes"
+     }
+    ]
+   }
+  ],
+  "choices": {
+   "record_type": {
+    "pre_start": "A. Pre-start inspection",
+    "daily": "Daily clearing",
+    "pile": "Topsoil pile (new pile)",
+    "check": "Topsoil check (weekly / after rain / monthly)",
+    "monthly": "Monthly site check",
+    "incident": "Incident",
+    "end": "B. End of clearing"
+   },
+   "yn": {
+    "yes": "Yes",
+    "no": "No"
+   },
+   "yna": {
+    "yes": "Yes",
+    "no": "No",
+    "na": "N/A"
+   },
+   "dust": {
+    "yes": "Yes",
+    "no": "No",
+    "not_needed": "Not needed"
+   },
+   "pile": {
+    "P1": "P1",
+    "P2": "P2",
+    "P3": "P3",
+    "P4": "P4",
+    "P5": "P5",
+    "P6": "P6",
+    "P7": "P7",
+    "P8": "P8",
+    "P9": "P9",
+    "P10": "P10"
+   },
+   "soil_type": {
+    "topsoil": "Topsoil",
+    "subsoil": "Subsoil"
+   },
+   "end_use": {
+    "tbd": "To be decided",
+    "building_zone": "Reuse in Building Zone",
+    "rehab": "Rehabilitation cover",
+    "other": "Other (see notes)"
+   },
+   "check_type": {
+    "weekly": "Weekly",
+    "after_rain": "After rain",
+    "monthly": "Monthly"
+   },
+   "condition": {
+    "good": "Good",
+    "fair": "Fair",
+    "poor": "Poor"
+   },
+   "erosion": {
+    "none": "None",
+    "minor": "Minor",
+    "serious": "Serious"
+   },
+   "contam": {
+    "none": "None",
+    "suspected": "Suspected",
+    "yes": "Yes"
+   },
+   "weeds": {
+    "none_seen": "None seen",
+    "removed": "Removed",
+    "not_removed": "Not removed"
+   },
+   "water": {
+    "yes": "Yes",
+    "no": "No",
+    "not_needed": "Not needed"
+   },
+   "month": {
+    "nov_2026": "Nov 2026",
+    "dec_2026": "Dec 2026",
+    "jan_2027": "Jan 2027",
+    "feb_2027": "Feb 2027",
+    "mar_2027": "Mar 2027",
+    "apr_2027": "Apr 2027",
+    "may_2027": "May 2027",
+    "jun_2027": "Jun 2027",
+    "jul_2027": "Jul 2027",
+    "aug_2027": "Aug 2027",
+    "sep_2027": "Sep 2027",
+    "oct_2027": "Oct 2027",
+    "nov_2027": "Nov 2027",
+    "dec_2027": "Dec 2027"
+   },
+   "incident_type": {
+    "tree": "Tagged tree damaged or removed",
+    "outside": "Clearing outside footprint",
+    "wildlife": "Wildlife incident",
+    "spill": "Fuel or chemical spill",
+    "heritage": "Heritage find",
+    "other": "Other"
+   },
+   "severity": {
+    "critical": "Critical",
+    "other": "Other"
+   },
+   "tree_damage": {
+    "damaged": "Damaged",
+    "removed": "Removed"
+   },
+   "wildlife_type": {
+    "injured": "Animal injured or killed",
+    "nest": "Active nest / burrow disturbed",
+    "dangerous": "Dangerous animal in work area",
+    "sighting": "Sighting needing a response",
+    "other": "Other"
+   },
+   "spill_type": {
+    "fuel": "Fuel",
+    "oil": "Oil / lubricant",
+    "chemical": "Other chemical"
+   }
+  }
  }
 };

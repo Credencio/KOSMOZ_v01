@@ -12,6 +12,7 @@ Feature Service do ArcGIS Online em tempo real (verificação de novas submissõ
 | 2 | Survey 4.1 – Tree Transplanting Preparation and Nursery Tracking | `survey-4-1.html` | `Survey_4_1_-_Tree_Transplanting_Preparation_and_Nursery_Tracking_2_view1` |
 | 3 | Biodiversity Survey | `biodiversity.html` | `Biodiversity_Survey5_view` |
 | 4 | HST Survey | `hst.html` | `HST_Survey_view` |
+| 5 | RBOH Nursery – Clearing and Topsoil | `rboh.html` | `service_803c596e90be4b9ea69950e02b108653` |
 
 Todas as páginas partilham a barra de abas, o tema (preto / verde / creme), o botão **EN / PT**,
 o **Relatório PDF**, a exportação **Excel** e o botão **Photos (ZIP)**. Acrescentar `?demo` ao URL mostra dados fictícios (o modo demo mantém-se ao mudar de aba).
@@ -28,6 +29,7 @@ e o nome original de cada fotografia. As assinaturas do HST não são incluídas
 - **Survey 4**: árvores avaliadas, nº para translocação / retenção / remoção, % com danos, probabilidade média de sobrevivência; mapa colorido pela intenção; gráficos de espécies, IUCN, condição, danos, etc.; galeria de fotos (árvore, tronco, folhas/fruto…).
 - **Survey 4.1** (dashboard dedicado, igual ao anterior): cobertura das 147 árvores planeadas, fluxo de translocação, fotos e copa (`tree_crown`, `tree_crown_p`, `tree_crown_t`, `tree_crown_n`) por fase.
 - **Biodiversity**: registos, espécies, registos de espécies ameaçadas, indivíduos contados, ninhos/tocas ativos, locais; gráficos por grupo taxonómico, espécie, estado IUCN, habitat, etc.
+- **RBOH Nursery**: um registo por tipo (inspeção inicial, desmatação diária, pilha nova, verificação de pilha, verificação mensal, incidente, fecho). Área desmatada vs área aprovada, m³ de solo arável, pilhas com problemas, incidentes (críticos), estado de libertação; ações = problemas nas pilhas e incidentes; mapa colorido por tipo de registo.
 - **HST**: inspeções, % de conformidade nas 15 verificações, riscos alto/crítico, não-conformidades, **acompanhamento de ações** (responsável, prazo, em atraso); as assinaturas não aparecem na galeria.
 
 Em todos: mapa (satélite/topográfico), submissões recentes, submissões por dia, galeria por campo de foto,
@@ -41,6 +43,7 @@ index.html            Survey 4
 survey-4-1.html       Survey 4.1 (aba 2, dashboard dedicado)
 biodiversity.html     Biodiversity (aba 3)
 hst.html              HST (aba 4)
+rboh.html             RBOH Nursery – desmatação e solo arável
 css/styles.css        estilos comuns
 js/surveys.js         ← configuração de TODAS as abas (URLs, KPIs, gráficos, filtros, colunas, fotos)
 js/schemas.js         grupos, perguntas e listas de escolha dos XLSForms (gerado)

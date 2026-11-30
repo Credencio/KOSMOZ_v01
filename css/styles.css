@@ -279,7 +279,7 @@ body.lb-open { overflow: hidden; }
 
 /* Abas dos formulários */
 .nav-tabs {
-  flex-basis: 100%; order: 10; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
+  flex-basis: 100%; order: 10; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
   padding-top: 12px; border-top: 1px solid var(--line);
 }
 .nav-tab {
