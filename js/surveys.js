@@ -23,6 +23,24 @@ window.PLATFORM = { title: "Ecological Monitoring Platform", pollSeconds: 30, po
   const hstFails = (x) => { let n = 0, any = false; HST_CHECKS.forEach((f) => { if (x.a[f]) { any = true; if (!yes(x.a[f])) n++; } });
     HST_NEG.forEach((f) => { if (x.a[f]) { any = true; if (yes(x.a[f])) n++; } }); return any ? n : null; };
   const THREAT = /\((CR|EN|VU)\)/;
+
+  /* ---------- Fichas Node A (viatura, SR-02, SR-03, inspecção ambiental) ---------- */
+  const VEH_ITEMS = { it_chocks: "Wheel chocks", it_reflective: "Reflective tape", it_speedometer: "Speedometer", it_int_lights: "Interior lights", it_brake_lights: "Brake, reverse & tail lights", it_turn_signals: "Turn signals", it_seatbelts: "Seatbelts", it_seats: "Seats", it_windows: "Windows", it_win_latches: "Window latches", it_doors: "Doors", it_pedals: "Pedals", it_rearview: "Rearview mirror", it_side_mirrors: "Side mirrors", it_steering: "Steering wheel", it_tires: "Tires", it_extinguisher: "Fire extinguisher", it_radiator: "Radiator water", it_brake_fluid: "Brake fluid", it_engine_oil: "Engine oil" };
+  const ENV_THEMES = { veg: "Vegetation & fauna", air: "Air quality", noise: "Noise & vibration", soil: "Soil quality", water: "Water quality", waste: "Solid waste", sanit: "Sanitation", traffic: "Heavy traffic", ohs: "Health & safety" };
+  const ENV_ITEMS = {
+    veg_1: "Clearing only inside footprint", veg_2: "Search & rescue before clearing", veg_3: "Approved management plan", veg_4: "Areas to clear demarcated", veg_5: "Bird feeding trees retained",
+    air_1: "30 km/h on critical stretches", air_2: "Roads & bare ground wetted", air_3: "Earthworks sprayed with water",
+    noise_1: "Low-noise machinery", noise_2: "Reduced speed near inhabited areas",
+    soil_1: "Short exposure of erodible material", soil_2: "Trench soil replaced at once", soil_3: "Pollutants handled with care", soil_4: "Preventive maintenance of equipment", soil_5: "Waste Management Procedure",
+    water_1: "Chemicals Management Procedure", water_2: "Emergency Spill Response Plan",
+    waste_1: "Bins / rubbish pits provided", waste_2: "Waste segregated", waste_3: "Dumping site identified", waste_4: "Regular disposal at designated places",
+    sanit_1: "Enough toilets", sanit_2: "Potable water at camps & sites", sanit_3: "Waste receptacles (lunch & drinks)",
+    traffic_1: "Truck loads inspected", traffic_2: "30 km/h on critical stretches",
+    ohs_1: "Workplace health strategies", ohs_2: "H&S awareness & training", ohs_3: "H&S instructions & posters" };
+  const cncCount = (a, keys) => { const o = { c: 0, nc: 0, na: 0 }; keys.forEach((k) => { if (a[k] in o) o[a[k]]++; }); return o; };
+  const sumF = (R, f, w) => R.filter(w || (() => true)).reduce((s, x) => s + (num(x.a[f]) || 0), 0);
+  const fmt0 = (v) => Math.round(v).toLocaleString();
+  const latest = (R) => R.slice().sort((a, b) => b.created - a.created)[0];
   /* ---------- RBOH Nursery ---------- */
   const RB_INC = { tree: "Tagged tree", outside: "Outside footprint", wildlife: "Wildlife", spill: "Spill", heritage: "Heritage", other: "Other" };
   const rbFootprint = (R) => { const r = R.filter((x) => num(x.a.approved_footprint) > 0).sort((a, b) => b.created - a.created)[0]; return r ? num(r.a.approved_footprint) : null; };
@@ -311,6 +329,149 @@ window.PLATFORM = { title: "Ecological Monitoring Platform", pollSeconds: 30, po
         { field: "pre_photo1", label: { en: "Pre-start: fence", pt: "Inicial: vedação" } }, { field: "pre_photo2", label: { en: "Pre-start: no-go / trees", pt: "Inicial: interditas / árvores" } },
         { field: "c_approval_doc", label: { en: "Topsoil approval", pt: "Aprovação de solo" } }],
       hiddenPhotos: ["pre_signature", "e_signature"]
+    },
+    /* ===================== 6. VEHICLE INSPECTION – NODE A ===================== */
+    {
+      id: "vehicle", page: "vehicle-inspection.html", tab: "Vehicle Inspection", navSub: "Node A · 20-item checklist",
+      title: "Vehicle Inspection · Node A", subtitle: { en: "Pre-use vehicle checklist: C / N/C / N/A per item", pt: "Lista de verificação da viatura: C / N/C / N/A por item" },
+      serviceUrl: "https://services8.arcgis.com/Yb7xytb4Ff2eEN6Y/arcgis/rest/services/service_1608983a1a4946028b9beae0672557c1/FeatureServer", layerId: 0,
+      dateField: "insp_date", noMap: true,
+      compute: (x) => { const a = x.a, k = Object.keys(VEH_ITEMS), o = cncCount(a, k);
+        a.n_c = o.c; a.n_nc = o.nc; a.n_na = o.na; a.compliance_pct = o.c + o.nc ? Math.round((100 * o.c) / (o.c + o.nc)) : null; a.result = o.nc ? "not_approved" : "approved";
+        a.act_where = { minibus: "Mini-bus", bus: "Bus", other: "Others" }[a.vehicle_type] || a.vehicle_type;
+        a.act_what = o.nc ? "N/C: " + k.filter((f) => a[f] === "nc").map((f) => VEH_ITEMS[f]).join(", ") : null; },
+      recordTitle: (x, h) => `${h.label("vehicle_type", x.a.vehicle_type) || "Vehicle"} · ${x.a.compliance_pct != null ? x.a.compliance_pct + "%" : "—"}`,
+      feed: { title: (x, h) => `${h.esc(h.label("vehicle_type", x.a.vehicle_type) || "Vehicle")}${x.a.ref_full ? " · " + h.esc(x.a.ref_full) : ""} ${x.a.result === "approved" ? '<span class="badge ok">Approved</span>' : '<span class="badge danger">' + x.a.n_nc + ' N/C</span>'}`,
+              sub: (x, h) => `${h.esc(x.a.inspector || "—")} · ${x.a.compliance_pct != null ? x.a.compliance_pct + "% compliant" : ""}` },
+      colorBy: { field: "result", colors: { approved: "--s-alive", not_approved: "--s-dead" } },
+      kpis: [
+        { label: { en: "Inspections", pt: "Inspecções" }, value: (R) => R.length, sub: (R, h) => h.t("today_n", { n: R.filter((x) => x.created >= today0()).length }) },
+        { label: { en: "Average compliance", pt: "Conformidade média" }, value: (R) => { const v = avg(R.map((x) => x.a.compliance_pct)); return v == null ? "—" : Math.round(v) + "%"; }, sub: () => "C ÷ (C + N/C)" },
+        { label: { en: "Approved for use", pt: "Aprovadas para uso" }, value: (R) => R.filter((x) => x.a.result === "approved").length, sub: (R) => `${pct(R.filter((x) => x.a.result === "approved").length, R.length)}% of inspections` },
+        { label: { en: "Items N/C", pt: "Itens N/C" }, value: (R) => R.reduce((s, x) => s + (x.a.n_nc || 0), 0), sub: (R) => `${R.reduce((s, x) => s + (x.a.n_na || 0), 0)} N/A` },
+        { label: { en: "Most failed item", pt: "Item com mais falhas" }, value: (R) => { const c = {}; R.forEach((x) => Object.keys(VEH_ITEMS).forEach((f) => { if (x.a[f] === "nc") c[f] = (c[f] || 0) + 1; })); const b = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return b ? VEH_ITEMS[b[0]] : "—"; },
+          sub: (R) => { const c = {}; R.forEach((x) => Object.keys(VEH_ITEMS).forEach((f) => { if (x.a[f] === "nc") c[f] = (c[f] || 0) + 1; })); const b = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return b ? `${b[1]} time(s) N/C` : "no N/C items"; } },
+        { label: { en: "Last inspection", pt: "Última inspecção" }, value: (R) => { const l = latest(R); return l ? (l.a.compliance_pct != null ? l.a.compliance_pct + "%" : "—") : "—"; }, sub: (R, h) => { const l = latest(R); return l ? `${h.label("vehicle_type", l.a.vehicle_type) || ""} · ${l.a.inspector || ""}` : ""; } }
+      ],
+      charts: [
+        { title: { en: "Compliance by item (% C)", pt: "Conformidade por item (% C)" }, kind: "yesrate", yesCode: "c", fields: Object.keys(VEH_ITEMS), labels: Object.fromEntries(Object.entries(VEH_ITEMS).map(([k, v]) => [k, { en: v, pt: v }])), wide: true },
+        { title: { en: "Result", pt: "Resultado" }, kind: "cat", fields: ["result"], colorFrom: "colorBy" },
+        { title: { en: "Vehicle type", pt: "Tipo de viatura" }, kind: "cat", fields: ["vehicle_type"] },
+        { title: { en: "Inspections by inspector", pt: "Inspecções por inspector" }, kind: "cat", fields: ["inspector"], top: 10 }
+      ],
+      actions: { when: (x) => !!x.a.act_what, what: "act_what", who: "inspector", due: "_none", where: "act_where" },
+      filters: ["vehicle_type", "inspector", "result"],
+      columns: ["insp_date", "ref_full", "vehicle_type", "n_c", "n_nc", "n_na", "compliance_pct", "result", "inspector"],
+      fieldLabels: { n_c: "C", n_nc: "N/C", n_na: "N/A", compliance_pct: "Compliance (%)", result: "Result" },
+      photos: [], hiddenPhotos: ["inspector_sig"]
+    },
+    /* ===================== 7. SR-02 VEHICLE, FUEL & MOBILITY ===================== */
+    {
+      id: "sr02", page: "sr02-vehicle-fuel.html", tab: "SR-02 Vehicle & Fuel", navSub: "Fuel · Trips · CO₂",
+      title: "SR-02 · Vehicle, Fuel & Mobility Register", subtitle: { en: "Fuel use, trips and emissions per vehicle – Node A", pt: "Combustível, deslocações e emissões por viatura – Node A" },
+      serviceUrl: "https://services8.arcgis.com/Yb7xytb4Ff2eEN6Y/arcgis/rest/services/service_f0a41f03de2c43ca979df3b853d5dfbd/FeatureServer", layerId: 0,
+      dateField: "rec_date", noMap: true,
+      compute: (x) => { const a = x.a, q = num(a.fuel_qty), d = num(a.distance_km);
+        if (num(a.fuel_eff) == null && q > 0 && d != null) a.fuel_eff = Math.round((d / q) * 100) / 100;
+        if (num(a.co2_kg) == null && q != null) a.co2_kg = a.fuel_type === "diesel" ? Math.round(q * 26.8) / 10 : a.fuel_type === "petrol" ? Math.round(q * 23.1) / 10 : null;
+        a.act_what = a.verif_status === "nc" ? "Not compliant – " + (a.optim_notes || "see record") : null; },
+      recordTitle: (x) => `${x.a.vehicle_id || x.a.plate || "Vehicle"} · ${x.a.departure || ""} → ${x.a.destination || ""}`,
+      feed: { title: (x, h) => `${h.esc(x.a.vehicle_id || x.a.plate || "—")} · ${h.esc(x.a.departure || "")} → ${h.esc(x.a.destination || "")}`,
+              sub: (x, h) => `${h.esc(x.a.driver || "—")}${x.a.distance_km != null ? ` · ${x.a.distance_km} km` : ""}${x.a.fuel_qty != null ? ` · ${x.a.fuel_qty} ${x.a.fuel_type === "electric" ? "kWh" : "L"}` : ""}` },
+      colorBy: { field: "fuel_type", colors: { diesel: "--k1", petrol: "--k3", biofuel: "--k2", electric: "--k5" } },
+      kpis: [
+        { label: { en: "Records", pt: "Registos" }, value: (R) => R.length, sub: (R) => `${new Set(R.map((x) => x.a.vehicle_id || x.a.plate)).size} vehicles` },
+        { label: { en: "Distance (km)", pt: "Distância (km)" }, value: (R) => fmt0(sumF(R, "distance_km")), sub: (R) => `${(Math.round(sumF(R, "duration_h") * 10) / 10).toLocaleString()} h travelling` },
+        { label: { en: "Fuel (litres)", pt: "Combustível (litros)" }, value: (R) => fmt0(sumF(R, "fuel_qty", (x) => x.a.fuel_type !== "electric")), sub: (R) => { const e = sumF(R, "fuel_qty", (x) => x.a.fuel_type === "electric"); return e ? `+ ${fmt0(e)} kWh electric` : "diesel, petrol, biofuel"; } },
+        { label: { en: "Average efficiency", pt: "Eficiência média" }, value: (R) => { const L = sumF(R, "fuel_qty", (x) => x.a.fuel_type !== "electric" && num(x.a.distance_km) != null); const d = sumF(R, "distance_km", (x) => x.a.fuel_type !== "electric" && num(x.a.fuel_qty) > 0); return L ? (Math.round((d / L) * 10) / 10) + " km/l" : "—"; }, sub: () => "total km ÷ total litres" },
+        { label: { en: "CO₂ emissions (kg)", pt: "Emissões de CO₂ (kg)" }, value: (R) => fmt0(sumF(R, "co2_kg")), sub: (R) => { const d = sumF(R, "distance_km"); return d ? `${Math.round((sumF(R, "co2_kg") / d) * 1000)} g/km` : ""; } },
+        { label: { en: "Cost (local currency)", pt: "Custo (moeda local)" }, value: (R) => fmt0(sumF(R, "cost")), sub: (R) => { const d = sumF(R, "distance_km"); return d ? `${(Math.round((sumF(R, "cost") / d) * 10) / 10).toLocaleString()} per km` : ""; } }
+      ],
+      charts: [
+        { title: { en: "Distance by vehicle (km)", pt: "Distância por viatura (km)" }, kind: "sum", field: "distance_km", by: "vehicle_id", unit: "km", top: 10 },
+        { title: { en: "Fuel by vehicle", pt: "Combustível por viatura" }, kind: "sum", field: "fuel_qty", by: "vehicle_id", unit: "L/kWh", top: 10 },
+        { title: { en: "CO₂ by vehicle (kg)", pt: "CO₂ por viatura (kg)" }, kind: "sum", field: "co2_kg", by: "vehicle_id", unit: "kg", top: 10 },
+        { title: { en: "Fuel type", pt: "Tipo de combustível" }, kind: "cat", fields: ["fuel_type"], colorFrom: "colorBy" },
+        { title: { en: "Distance by driver (km)", pt: "Distância por motorista (km)" }, kind: "sum", field: "distance_km", by: "driver", unit: "km", top: 10 },
+        { title: { en: "Alternative mobility used", pt: "Mobilidade alternativa usada" }, kind: "multi", fields: ["alt_mobility"] },
+        { title: { en: "Purpose of use", pt: "Finalidade de uso" }, kind: "cat", fields: ["purpose"], top: 10 },
+        { title: { en: "Verification status", pt: "Estado da verificação" }, kind: "cat", fields: ["verif_status"], colors: { c: "--s-alive", nc: "--s-dead", na: "--s-none" } }
+      ],
+      actions: { when: (x) => !!x.a.act_what, what: "act_what", who: "driver", due: "_none", where: "vehicle_id" },
+      filters: ["vehicle_id", "driver", "fuel_type", "verif_status"],
+      columns: ["rec_date", "ref_full", "vehicle_id", "plate", "driver", "departure", "destination", "distance_km", "fuel_type", "fuel_qty", "cost", "fuel_eff", "co2_kg", "verif_status"],
+      photos: []
+    },
+    /* ===================== 8. SR-03 EQUIPMENT & ENERGY ===================== */
+    {
+      id: "sr03", page: "sr03-equipment-energy.html", tab: "SR-03 Equipment & Energy", navSub: "Energy · Hours · CO₂",
+      title: "SR-03 · Equipment & Energy Register", subtitle: { en: "Energy use, operation and emissions per equipment – Node A", pt: "Energia, funcionamento e emissões por equipamento – Node A" },
+      serviceUrl: "https://services8.arcgis.com/Yb7xytb4Ff2eEN6Y/arcgis/rest/services/service_81c1fa4ab3754f47bfbc003bdc7e423c/FeatureServer", layerId: 0,
+      dateField: "use_datetime", noMap: true,
+      compute: (x) => { const a = x.a, q = num(a.energy_qty);
+        a.energy_unit = a.energy_unit || (a.energy_source === "electricity" || a.energy_source === "solar" ? "kWh" : a.energy_source ? "litres" : null);
+        if (num(a.co2_kg) == null && q != null) a.co2_kg = a.energy_source === "diesel" ? Math.round(q * 26.8) / 10 : a.energy_source === "petrol" ? Math.round(q * 23.1) / 10 : a.energy_source === "solar" ? 0 : null;
+        if (num(a.renewable_pct) == null) a.renewable_pct = a.energy_source === "solar" ? 100 : a.energy_source === "diesel" || a.energy_source === "petrol" ? 0 : null;
+        a.act_what = a.verif_status === "nc" ? "Not compliant – " + (a.optim_notes || "see record") : a.maint_status === "due" || a.maint_status === "out" ? (a.maint_status === "due" ? "Maintenance due" : "Out of service") : null; },
+      recordTitle: (x) => `${x.a.equip_id || "Equipment"} · ${x.a.equip_model || ""}`,
+      feed: { title: (x, h) => `${h.esc(x.a.equip_id || "—")} · ${h.esc(x.a.equip_model || "")}`,
+              sub: (x, h) => `${h.esc(x.a.operator || "—")}${x.a.energy_qty != null ? ` · ${x.a.energy_qty} ${x.a.energy_unit || ""}` : ""}${x.a.hours_op != null ? ` · ${x.a.hours_op} h` : ""}` },
+      colorBy: { field: "energy_source", colors: { electricity: "--k5", diesel: "--k1", petrol: "--k3", solar: "--k2", gas: "--k6", other: "--k7" } },
+      kpis: [
+        { label: { en: "Records", pt: "Registos" }, value: (R) => R.length, sub: (R) => `${new Set(R.map((x) => x.a.equip_id)).size} equipment` },
+        { label: { en: "Hours of operation", pt: "Horas de funcionamento" }, value: (R) => fmt0(sumF(R, "hours_op")), sub: (R) => { const v = avg(R.map((x) => x.a.load_factor)); return v == null ? "" : `avg load ${Math.round(v)}%`; } },
+        { label: { en: "Electricity (kWh)", pt: "Eletricidade (kWh)" }, value: (R) => fmt0(sumF(R, "energy_qty", (x) => x.a.energy_unit === "kWh")), sub: (R) => `${fmt0(sumF(R, "energy_qty", (x) => x.a.energy_source === "solar"))} kWh solar` },
+        { label: { en: "Fuel (litres)", pt: "Combustível (litros)" }, value: (R) => fmt0(sumF(R, "energy_qty", (x) => x.a.energy_unit === "litres")), sub: (R) => `${fmt0(sumF(R, "energy_qty", (x) => x.a.energy_source === "diesel"))} L diesel` },
+        { label: { en: "CO₂ emissions (kg)", pt: "Emissões de CO₂ (kg)" }, value: (R) => fmt0(sumF(R, "co2_kg")), sub: (R) => { const v = avg(R.map((x) => x.a.renewable_pct)); return v == null ? "" : `${Math.round(v)}% renewable (avg)`; } },
+        { label: { en: "Cost (local currency)", pt: "Custo (moeda local)" }, value: (R) => fmt0(sumF(R, "cost")), sub: (R) => `${R.filter((x) => x.a.maint_status === "due" || x.a.maint_status === "out").length} need maintenance` }
+      ],
+      charts: [
+        { title: { en: "Hours by equipment", pt: "Horas por equipamento" }, kind: "sum", field: "hours_op", by: "equip_id", unit: "h", top: 10 },
+        { title: { en: "Energy by equipment (kWh / L)", pt: "Energia por equipamento (kWh / L)" }, kind: "sum", field: "energy_qty", by: "equip_id", top: 10 },
+        { title: { en: "CO₂ by equipment (kg)", pt: "CO₂ por equipamento (kg)" }, kind: "sum", field: "co2_kg", by: "equip_id", unit: "kg", top: 10 },
+        { title: { en: "Energy source", pt: "Fonte de energia" }, kind: "cat", fields: ["energy_source"], colorFrom: "colorBy" },
+        { title: { en: "Maintenance status", pt: "Estado de manutenção" }, kind: "cat", fields: ["maint_status"], order: true, colors: { good: "--s-alive", due: "--s-stressed", under: "--k5", out: "--s-dead" } },
+        { title: { en: "Hours by operator", pt: "Horas por operador" }, kind: "sum", field: "hours_op", by: "operator", unit: "h", top: 10 },
+        { title: { en: "Verification status", pt: "Estado da verificação" }, kind: "cat", fields: ["verif_status"], colors: { c: "--s-alive", nc: "--s-dead", na: "--s-none" } }
+      ],
+      actions: { when: (x) => !!x.a.act_what, what: "act_what", who: "operator", due: "_none", where: "equip_id" },
+      filters: ["equip_id", "operator", "energy_source", "maint_status"],
+      columns: ["use_datetime", "ref_full", "equip_id", "equip_model", "operator", "energy_source", "energy_qty", "energy_unit", "hours_op", "cost", "co2_kg", "renewable_pct", "maint_status", "verif_status"],
+      fieldLabels: { energy_unit: "Unit" },
+      photos: []
+    },
+    /* ===================== 9. ENVIRONMENTAL INSPECTION – NODE A ===================== */
+    {
+      id: "envinsp", page: "environmental-inspection.html", tab: "Environmental Inspection", navSub: "Node A · 29 measures",
+      title: "Environmental Inspection · Node A", subtitle: { en: "Compliance with the 29 environmental measures, by theme", pt: "Conformidade com as 29 medidas ambientais, por tema" },
+      serviceUrl: "https://services8.arcgis.com/Yb7xytb4Ff2eEN6Y/arcgis/rest/services/service_e5f3af99457544feadc7416ade1b02ff/FeatureServer", layerId: 0,
+      dateField: "report_date", noMap: true,
+      compute: (x) => { const a = x.a, k = Object.keys(ENV_ITEMS), o = cncCount(a, k);
+        a.n_c = o.c; a.n_nc = o.nc; a.n_na = o.na; a.compliance_pct = o.c + o.nc ? Math.round((100 * o.c) / (o.c + o.nc)) : null;
+        Object.keys(ENV_THEMES).forEach((g) => { const t = cncCount(a, k.filter((f) => f.startsWith(g + "_"))); a[g + "_pct"] = t.c + t.nc ? Math.round((100 * t.c) / (t.c + t.nc)) : null; });
+        a.act_what = o.nc ? k.filter((f) => a[f] === "nc").map((f) => ENV_ITEMS[f] + (a[f + "_obs"] ? ` (${a[f + "_obs"]})` : "")).join("; ") : null; },
+      recordTitle: (x) => `${x.a.project_area || "Inspection"} · ${x.a.compliance_pct != null ? x.a.compliance_pct + "%" : "—"}`,
+      feed: { title: (x, h) => `${h.esc(x.a.project_area || "—")}${x.a.ref_full ? " · " + h.esc(x.a.ref_full) : ""} ${x.a.n_nc ? '<span class="badge danger">' + x.a.n_nc + " N/C</span>" : '<span class="badge ok">All C</span>'}`,
+              sub: (x) => `${x.a.compliance_pct != null ? x.a.compliance_pct + "% compliant" : ""} · C ${x.a.n_c} · N/C ${x.a.n_nc} · N/A ${x.a.n_na}` },
+      kpis: [
+        { label: { en: "Inspections", pt: "Inspecções" }, value: (R) => R.length, sub: (R) => `${new Set(R.map((x) => x.a.project_area)).size} project area(s)` },
+        { label: { en: "Average compliance", pt: "Conformidade média" }, value: (R) => { const v = avg(R.map((x) => x.a.compliance_pct)); return v == null ? "—" : Math.round(v) + "%"; }, sub: () => "C ÷ (C + N/C)" },
+        { label: { en: "Last inspection", pt: "Última inspecção" }, value: (R) => { const l = latest(R); return l && l.a.compliance_pct != null ? l.a.compliance_pct + "%" : "—"; }, sub: (R) => { const l = latest(R); return l ? `${l.a.project_area || ""} · ${l.a.n_nc} N/C` : ""; } },
+        { label: { en: "Measures N/C", pt: "Medidas N/C" }, value: (R) => R.reduce((s, x) => s + (x.a.n_nc || 0), 0), sub: (R) => `${R.reduce((s, x) => s + (x.a.n_na || 0), 0)} N/A` },
+        { label: { en: "Weakest theme", pt: "Tema mais fraco" }, value: (R) => { const b = Object.keys(ENV_THEMES).map((g) => [g, avg(R.map((x) => x.a[g + "_pct"]))]).filter((e) => e[1] != null).sort((a, b) => a[1] - b[1])[0]; return b ? ENV_THEMES[b[0]] : "—"; },
+          sub: (R) => { const b = Object.keys(ENV_THEMES).map((g) => [g, avg(R.map((x) => x.a[g + "_pct"]))]).filter((e) => e[1] != null).sort((a, b) => a[1] - b[1])[0]; return b ? `${Math.round(b[1])}% compliant` : ""; } },
+        { label: { en: "Most failed measure", pt: "Medida com mais falhas" }, value: (R) => { const c = {}; R.forEach((x) => Object.keys(ENV_ITEMS).forEach((f) => { if (x.a[f] === "nc") c[f] = (c[f] || 0) + 1; })); const b = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return b ? ENV_ITEMS[b[0]] : "—"; },
+          sub: (R) => { const c = {}; R.forEach((x) => Object.keys(ENV_ITEMS).forEach((f) => { if (x.a[f] === "nc") c[f] = (c[f] || 0) + 1; })); const b = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return b ? `${b[1]} time(s) N/C` : "no N/C measures"; } }
+      ],
+      charts: [
+        { title: { en: "Compliance by theme (%)", pt: "Conformidade por tema (%)" }, kind: "avg", fields: Object.keys(ENV_THEMES).map((g) => g + "_pct"), labels: Object.fromEntries(Object.entries(ENV_THEMES).map(([g, v]) => [g + "_pct", { en: v, pt: v }])), wide: true }
+      ].concat(Object.entries(ENV_THEMES).map(([g, v]) => ({ title: { en: `${v} (% C)`, pt: `${v} (% C)` }, kind: "yesrate", yesCode: "c",
+        fields: Object.keys(ENV_ITEMS).filter((f) => f.startsWith(g + "_")), labels: Object.fromEntries(Object.entries(ENV_ITEMS).filter(([f]) => f.startsWith(g + "_")).map(([f, l]) => [f, { en: l, pt: l }])) }))),
+      actions: { when: (x) => !!x.a.act_what, what: "act_what", who: "ref_full", due: "_none", where: "project_area" },
+      filters: ["project_area"],
+      columns: ["report_date", "ref_full", "project_area", "n_c", "n_nc", "n_na", "compliance_pct"],
+      fieldLabels: Object.assign({ n_c: "C", n_nc: "N/C", n_na: "N/A", compliance_pct: "Compliance (%)" }, Object.fromEntries(Object.entries(ENV_THEMES).map(([g, v]) => [g + "_pct", v + " (%)"]))),
+      photos: []
     }
   ];
 })();

@@ -13,6 +13,10 @@ Feature Service do ArcGIS Online em tempo real (verificação de novas submissõ
 | 3 | Biodiversity Survey | `biodiversity.html` | `Biodiversity_Survey5_view` |
 | 4 | HST Survey | `hst.html` | `HST_Survey_view` |
 | 5 | RBOH Nursery – Clearing and Topsoil | `rboh.html` | `service_803c596e90be4b9ea69950e02b108653` |
+| 6 | Vehicle Inspection – Node A | `vehicle-inspection.html` | `service_1608983a1a4946028b9beae0672557c1` |
+| 7 | SR-02 Vehicle, Fuel & Mobility – Node A | `sr02-vehicle-fuel.html` | `service_f0a41f03de2c43ca979df3b853d5dfbd` |
+| 8 | SR-03 Equipment & Energy – Node A | `sr03-equipment-energy.html` | `service_81c1fa4ab3754f47bfbc003bdc7e423c` |
+| 9 | Environmental Inspection – Node A | `environmental-inspection.html` | `service_e5f3af99457544feadc7416ade1b02ff` |
 
 Todas as páginas partilham a barra de abas, o tema (preto / verde / creme), o botão **EN / PT**,
 o **Relatório PDF**, a exportação **Excel** e o botão **Photos (ZIP)**. Acrescentar `?demo` ao URL mostra dados fictícios (o modo demo mantém-se ao mudar de aba).
@@ -89,3 +93,7 @@ Se mudar o *nome* de um campo usado em KPIs, gráficos ou filtros, atualize-o em
 A aba Survey 2 lê a camada da parcela (0) e os repeats do formulário (árvores, árvores em clusters, capim, regeneração e
 arbustos de cada sub-parcela), ligados pela `parentglobalid`. A configuração está na entrada `survey2` de `js/surveys.js`
 (`related`: número de cada camada/tabela no serviço). O Excel tem uma folha por repeat e as fotos das árvores aparecem na galeria.
+
+
+## Fichas Node A (sem mapa)
+Os formulários de inspecção da viatura, SR-02, SR-03 e inspecção ambiental não têm GPS, por isso as abas não mostram mapa (`noMap: true`). Contagens C / N/C / N/A, % de conformidade, CO₂ e eficiência são recalculados no portal a partir das respostas.

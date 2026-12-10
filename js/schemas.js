@@ -2736,5 +2736,1276 @@ window.SCHEMAS = {
     "chemical": "Other chemical"
    }
   }
+ },
+ "vehicle": {
+  "title": "Vehicle Inspection – Node A",
+  "groups": [
+   {
+    "name": "grp_header",
+    "label": "General information",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "ref_no",
+      "type": "text",
+      "label": "Reference number (REF ___/KOSMOZ/2026)"
+     },
+     {
+      "name": "ref_full",
+      "type": "calculate",
+      "label": "ref_full"
+     },
+     {
+      "name": "phase",
+      "type": "text",
+      "label": "Phase"
+     },
+     {
+      "name": "vehicle_type",
+      "type": "select_one",
+      "label": "Vehicle to be inspected",
+      "list": "vehicle_type"
+     },
+     {
+      "name": "insp_date",
+      "type": "date",
+      "label": "Date"
+     }
+    ]
+   },
+   {
+    "name": "grp_items",
+    "label": "Inspection items",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "it_chocks",
+      "type": "select_one",
+      "label": "1. Wheel chocks",
+      "list": "cnc"
+     },
+     {
+      "name": "it_reflective",
+      "type": "select_one",
+      "label": "2. Reflective tape",
+      "list": "cnc"
+     },
+     {
+      "name": "it_speedometer",
+      "type": "select_one",
+      "label": "3. Speedometer",
+      "list": "cnc"
+     },
+     {
+      "name": "it_int_lights",
+      "type": "select_one",
+      "label": "4. Interior lights",
+      "list": "cnc"
+     },
+     {
+      "name": "it_brake_lights",
+      "type": "select_one",
+      "label": "5. Brake, reverse, and tail lights",
+      "list": "cnc"
+     },
+     {
+      "name": "it_turn_signals",
+      "type": "select_one",
+      "label": "6. Turn signals",
+      "list": "cnc"
+     },
+     {
+      "name": "it_seatbelts",
+      "type": "select_one",
+      "label": "7. Seatbelts",
+      "list": "cnc"
+     },
+     {
+      "name": "it_seats",
+      "type": "select_one",
+      "label": "8. Seats in good condition",
+      "list": "cnc"
+     },
+     {
+      "name": "it_windows",
+      "type": "select_one",
+      "label": "9. Windows in good condition",
+      "list": "cnc"
+     },
+     {
+      "name": "it_win_latches",
+      "type": "select_one",
+      "label": "10. Window latches",
+      "list": "cnc"
+     },
+     {
+      "name": "it_doors",
+      "type": "select_one",
+      "label": "11. Doors in good condition",
+      "list": "cnc"
+     },
+     {
+      "name": "it_pedals",
+      "type": "select_one",
+      "label": "12. Pedals (accelerator, brake, clutch)",
+      "list": "cnc"
+     },
+     {
+      "name": "it_rearview",
+      "type": "select_one",
+      "label": "13. Rearview mirror",
+      "list": "cnc"
+     },
+     {
+      "name": "it_side_mirrors",
+      "type": "select_one",
+      "label": "14. Side mirrors",
+      "list": "cnc"
+     },
+     {
+      "name": "it_steering",
+      "type": "select_one",
+      "label": "15. Steering wheel condition",
+      "list": "cnc"
+     },
+     {
+      "name": "it_tires",
+      "type": "select_one",
+      "label": "16. Tire condition",
+      "list": "cnc"
+     },
+     {
+      "name": "it_extinguisher",
+      "type": "select_one",
+      "label": "17. Fire extinguisher",
+      "list": "cnc"
+     },
+     {
+      "name": "it_radiator",
+      "type": "select_one",
+      "label": "18. Radiator water level",
+      "list": "cnc"
+     },
+     {
+      "name": "it_brake_fluid",
+      "type": "select_one",
+      "label": "19. Brake fluid level",
+      "list": "cnc"
+     },
+     {
+      "name": "it_engine_oil",
+      "type": "select_one",
+      "label": "20. Engine oil level",
+      "list": "cnc"
+     }
+    ]
+   },
+   {
+    "name": "grp_result",
+    "label": "Result",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "n_c",
+      "type": "calculate",
+      "label": "n_c"
+     },
+     {
+      "name": "n_nc",
+      "type": "calculate",
+      "label": "n_nc"
+     },
+     {
+      "name": "n_na",
+      "type": "calculate",
+      "label": "n_na"
+     },
+     {
+      "name": "compliance_pct",
+      "type": "calculate",
+      "label": "compliance_pct"
+     },
+     {
+      "name": "result",
+      "type": "select_one",
+      "label": "result",
+      "list": "result"
+     }
+    ]
+   },
+   {
+    "name": "grp_sign",
+    "label": "Inspected by",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "inspector",
+      "type": "text",
+      "label": "Vehicle inspected by (name)"
+     },
+     {
+      "name": "inspector_sig",
+      "type": "image",
+      "label": "Signature"
+     },
+     {
+      "name": "sign_date",
+      "type": "date",
+      "label": "Date"
+     }
+    ]
+   }
+  ],
+  "choices": {
+   "vehicle_type": {
+    "minibus": "Mini-bus",
+    "bus": "Bus",
+    "other": "Others"
+   },
+   "cnc": {
+    "c": "C – Compliant",
+    "nc": "N/C – Not compliant",
+    "na": "N/A"
+   },
+   "result": {
+    "approved": "Approved",
+    "not_approved": "Not approved – fix before use"
+   }
+  }
+ },
+ "sr02": {
+  "title": "SR-02 Vehicle, Fuel & Mobility Register – Node A",
+  "groups": [
+   {
+    "name": "grp_header",
+    "label": "General information",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "ref_no",
+      "type": "text",
+      "label": "Reference number (REF ___/KOSMOZ/2026)"
+     },
+     {
+      "name": "ref_full",
+      "type": "calculate",
+      "label": "ref_full"
+     },
+     {
+      "name": "phase",
+      "type": "text",
+      "label": "Phase"
+     },
+     {
+      "name": "work_package",
+      "type": "text",
+      "label": "Work package"
+     },
+     {
+      "name": "project_loc",
+      "type": "text",
+      "label": "Project / location"
+     },
+     {
+      "name": "rec_date",
+      "type": "date",
+      "label": "Date"
+     },
+     {
+      "name": "observer",
+      "type": "text",
+      "label": "Observer / author"
+     }
+    ]
+   },
+   {
+    "name": "grp_vehicle",
+    "label": "Vehicle details",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "vehicle_id",
+      "type": "text",
+      "label": "Vehicle ID / code"
+     },
+     {
+      "name": "vehicle_model",
+      "type": "text",
+      "label": "Type / model"
+     },
+     {
+      "name": "plate",
+      "type": "text",
+      "label": "License plate"
+     },
+     {
+      "name": "driver",
+      "type": "text",
+      "label": "Assigned driver"
+     },
+     {
+      "name": "purpose",
+      "type": "text",
+      "label": "Purpose of use"
+     }
+    ]
+   },
+   {
+    "name": "grp_fuel",
+    "label": "Fuel & energy use",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "fuel_type",
+      "type": "select_one",
+      "label": "Fuel type",
+      "list": "fuel_type"
+     },
+     {
+      "name": "fuel_qty",
+      "type": "decimal",
+      "label": "Fuel quantity (litres / kWh)"
+     },
+     {
+      "name": "fuel_unit",
+      "type": "calculate",
+      "label": "fuel_unit"
+     },
+     {
+      "name": "fuel_source",
+      "type": "text",
+      "label": "Fuel source (supplier, station)"
+     },
+     {
+      "name": "cost",
+      "type": "decimal",
+      "label": "Cost (local currency)"
+     },
+     {
+      "name": "refuel_datetime",
+      "type": "dateTime",
+      "label": "Refuelling date / time"
+     }
+    ]
+   },
+   {
+    "name": "grp_trip",
+    "label": "Mobility record",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "departure",
+      "type": "text",
+      "label": "Departure point"
+     },
+     {
+      "name": "destination",
+      "type": "text",
+      "label": "Destination"
+     },
+     {
+      "name": "distance_km",
+      "type": "decimal",
+      "label": "Distance travelled (km)"
+     },
+     {
+      "name": "duration_h",
+      "type": "decimal",
+      "label": "Duration (hours)"
+     },
+     {
+      "name": "duration_min",
+      "type": "calculate",
+      "label": "duration_min"
+     },
+     {
+      "name": "avg_speed",
+      "type": "calculate",
+      "label": "avg_speed"
+     },
+     {
+      "name": "cost_per_km",
+      "type": "calculate",
+      "label": "cost_per_km"
+     },
+     {
+      "name": "cargo",
+      "type": "text",
+      "label": "Cargo / passengers"
+     }
+    ]
+   },
+   {
+    "name": "grp_ind",
+    "label": "Sustainability indicators",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "fuel_eff",
+      "type": "decimal",
+      "label": "Fuel efficiency (km/l or km/kWh)"
+     },
+     {
+      "name": "co2_kg",
+      "type": "decimal",
+      "label": "Emissions estimate (CO₂ kg)"
+     },
+     {
+      "name": "alt_mobility",
+      "type": "select_multiple",
+      "label": "Alternative mobility used",
+      "list": "alt_mob"
+     },
+     {
+      "name": "optim_notes",
+      "type": "text",
+      "label": "Notes on efficiency / optimization"
+     }
+    ]
+   },
+   {
+    "name": "grp_verif",
+    "label": "Verification / approval",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "verif_status",
+      "type": "select_one",
+      "label": "Status",
+      "list": "cnc"
+     },
+     {
+      "name": "verifier",
+      "type": "text",
+      "label": "Verification / approval"
+     },
+     {
+      "name": "verif_date",
+      "type": "date",
+      "label": "Date"
+     }
+    ]
+   }
+  ],
+  "choices": {
+   "fuel_type": {
+    "diesel": "Diesel",
+    "petrol": "Petrol",
+    "biofuel": "Biofuel",
+    "electric": "Electric"
+   },
+   "alt_mob": {
+    "none": "None",
+    "carpool": "Carpool",
+    "bicycle": "Bicycle",
+    "public_transport": "Public transport",
+    "walking": "Walking",
+    "other": "Other"
+   },
+   "cnc": {
+    "c": "C – Compliant",
+    "nc": "N/C – Not compliant",
+    "na": "N/A"
+   }
+  }
+ },
+ "sr03": {
+  "title": "SR-03 Equipment & Energy Register – Node A",
+  "groups": [
+   {
+    "name": "grp_header",
+    "label": "General information",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "ref_no",
+      "type": "text",
+      "label": "Reference number (REF ___/KOSMOZ/2026)"
+     },
+     {
+      "name": "ref_full",
+      "type": "calculate",
+      "label": "ref_full"
+     },
+     {
+      "name": "phase",
+      "type": "text",
+      "label": "Phase"
+     },
+     {
+      "name": "work_package",
+      "type": "text",
+      "label": "Work package"
+     }
+    ]
+   },
+   {
+    "name": "grp_equip",
+    "label": "Equipment details",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "equip_id",
+      "type": "text",
+      "label": "Equipment ID / code"
+     },
+     {
+      "name": "equip_model",
+      "type": "text",
+      "label": "Type / model"
+     },
+     {
+      "name": "serial_no",
+      "type": "text",
+      "label": "Serial number"
+     },
+     {
+      "name": "operator",
+      "type": "text",
+      "label": "Assigned operator"
+     },
+     {
+      "name": "purpose",
+      "type": "text",
+      "label": "Purpose of use"
+     }
+    ]
+   },
+   {
+    "name": "grp_energy",
+    "label": "Energy use record",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "energy_source",
+      "type": "select_one",
+      "label": "Energy source",
+      "list": "energy_source"
+     },
+     {
+      "name": "energy_qty",
+      "type": "decimal",
+      "label": "Energy quantity (kWh / litres)"
+     },
+     {
+      "name": "energy_unit",
+      "type": "calculate",
+      "label": "energy_unit"
+     },
+     {
+      "name": "cost_per_unit",
+      "type": "calculate",
+      "label": "cost_per_unit"
+     },
+     {
+      "name": "energy_per_hour",
+      "type": "calculate",
+      "label": "energy_per_hour"
+     },
+     {
+      "name": "supplier",
+      "type": "text",
+      "label": "Supplier / source"
+     },
+     {
+      "name": "cost",
+      "type": "decimal",
+      "label": "Cost (local currency)"
+     },
+     {
+      "name": "use_datetime",
+      "type": "dateTime",
+      "label": "Date / time of use"
+     }
+    ]
+   },
+   {
+    "name": "grp_oper",
+    "label": "Operational record",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "hours_op",
+      "type": "decimal",
+      "label": "Hours of operation"
+     },
+     {
+      "name": "load_factor",
+      "type": "decimal",
+      "label": "Load factor (%)"
+     },
+     {
+      "name": "output",
+      "type": "text",
+      "label": "Output / service delivered"
+     },
+     {
+      "name": "maint_status",
+      "type": "select_one",
+      "label": "Maintenance status",
+      "list": "maint"
+     }
+    ]
+   },
+   {
+    "name": "grp_ind",
+    "label": "Sustainability indicators",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "efficiency",
+      "type": "decimal",
+      "label": "Energy efficiency (output per kWh / litre)"
+     },
+     {
+      "name": "co2_kg",
+      "type": "decimal",
+      "label": "Emissions estimate (CO₂ kg)"
+     },
+     {
+      "name": "renewable_pct",
+      "type": "decimal",
+      "label": "Renewable energy contribution (%)"
+     },
+     {
+      "name": "optim_notes",
+      "type": "text",
+      "label": "Notes on optimization"
+     }
+    ]
+   },
+   {
+    "name": "grp_verif",
+    "label": "Verification / approval",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "verif_status",
+      "type": "select_one",
+      "label": "Status",
+      "list": "cnc"
+     },
+     {
+      "name": "verifier",
+      "type": "text",
+      "label": "Verification / approval"
+     },
+     {
+      "name": "verif_date",
+      "type": "date",
+      "label": "Date"
+     }
+    ]
+   }
+  ],
+  "choices": {
+   "energy_source": {
+    "electricity": "Electricity (grid)",
+    "diesel": "Diesel",
+    "petrol": "Petrol",
+    "solar": "Solar",
+    "gas": "Gas (LPG)",
+    "other": "Other"
+   },
+   "maint": {
+    "good": "Good / up to date",
+    "due": "Maintenance due",
+    "under": "Under maintenance",
+    "out": "Out of service"
+   },
+   "cnc": {
+    "c": "C – Compliant",
+    "nc": "N/C – Not compliant",
+    "na": "N/A"
+   }
+  }
+ },
+ "envinsp": {
+  "title": "Environmental Inspection – Node A",
+  "groups": [
+   {
+    "name": "grp_header",
+    "label": "General information",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "ref_no",
+      "type": "text",
+      "label": "Reference number (REF ___/KOSMOZ/2026)"
+     },
+     {
+      "name": "ref_full",
+      "type": "calculate",
+      "label": "ref_full"
+     },
+     {
+      "name": "programme",
+      "type": "text",
+      "label": "Programme"
+     },
+     {
+      "name": "project_area",
+      "type": "text",
+      "label": "Project area"
+     },
+     {
+      "name": "report_date",
+      "type": "date",
+      "label": "Reporting period"
+     }
+    ]
+   },
+   {
+    "name": "grp_veg",
+    "label": "Loss of vegetation and fauna",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "veg_1",
+      "type": "select_one",
+      "label": "1. Vegetation clearing should be restricted to the proposed development footprints only, with no clearing permitted outside of these areas.",
+      "list": "cnc"
+     },
+     {
+      "name": "veg_1_obs",
+      "type": "text",
+      "label": "1. Obs."
+     },
+     {
+      "name": "veg_2",
+      "type": "select_one",
+      "label": "2. Site clearance should be preceded by an intensive search and rescue mission by qualified personnel to identify and collect all potential endemic plants and ecologically valuable specimens that can be later used for landscaping the hotel.",
+      "list": "cnc"
+     },
+     {
+      "name": "veg_2_obs",
+      "type": "text",
+      "label": "2. Obs."
+     },
+     {
+      "name": "veg_3",
+      "type": "select_one",
+      "label": "3. The activities should be guided by an appropriate and approved management plan.",
+      "list": "cnc"
+     },
+     {
+      "name": "veg_3_obs",
+      "type": "text",
+      "label": "3. Obs."
+     },
+     {
+      "name": "veg_4",
+      "type": "select_one",
+      "label": "4. Areas to be cleared should be clearly demarcated to prevent unnecessary clearing outside of these sites.",
+      "list": "cnc"
+     },
+     {
+      "name": "veg_4_obs",
+      "type": "text",
+      "label": "4. Obs."
+     },
+     {
+      "name": "veg_5",
+      "type": "select_one",
+      "label": "5. Where possible, bird feeding trees should be retained and used in the landscaping of the hotel property.",
+      "list": "cnc"
+     },
+     {
+      "name": "veg_5_obs",
+      "type": "text",
+      "label": "5. Obs."
+     },
+     {
+      "name": "veg_c",
+      "type": "calculate",
+      "label": "veg_c"
+     },
+     {
+      "name": "veg_nc",
+      "type": "calculate",
+      "label": "veg_nc"
+     },
+     {
+      "name": "veg_pct",
+      "type": "calculate",
+      "label": "veg_pct"
+     }
+    ]
+   },
+   {
+    "name": "grp_air",
+    "label": "Air quality (emission of air pollutants)",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "air_1",
+      "type": "select_one",
+      "label": "6. Determine a maximum speed of 30 km/h for the circulation of vehicles on critical stretches, such as when passing through inhabited areas.",
+      "list": "cnc"
+     },
+     {
+      "name": "air_1_obs",
+      "type": "text",
+      "label": "6. Obs."
+     },
+     {
+      "name": "air_2",
+      "type": "select_one",
+      "label": "7. Access roads and exposed ground should be regularly wetted in a manner that effectively keeps down the dust.",
+      "list": "cnc"
+     },
+     {
+      "name": "air_2_obs",
+      "type": "text",
+      "label": "7. Obs."
+     },
+     {
+      "name": "air_3",
+      "type": "select_one",
+      "label": "8. The working area of any excavation or earth moving operation will be sprayed with water immediately before, during and immediately after the operation to keep the entire surface wet.",
+      "list": "cnc"
+     },
+     {
+      "name": "air_3_obs",
+      "type": "text",
+      "label": "8. Obs."
+     },
+     {
+      "name": "air_c",
+      "type": "calculate",
+      "label": "air_c"
+     },
+     {
+      "name": "air_nc",
+      "type": "calculate",
+      "label": "air_nc"
+     },
+     {
+      "name": "air_pct",
+      "type": "calculate",
+      "label": "air_pct"
+     }
+    ]
+   },
+   {
+    "name": "grp_noise",
+    "label": "Noise and vibration",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "noise_1",
+      "type": "select_one",
+      "label": "9. Select and use low noise machinery/equipment whenever possible.",
+      "list": "cnc"
+     },
+     {
+      "name": "noise_1_obs",
+      "type": "text",
+      "label": "9. Obs."
+     },
+     {
+      "name": "noise_2",
+      "type": "select_one",
+      "label": "10. Minimize the speed of circulation on paths that pass along [inhabited areas].",
+      "list": "cnc"
+     },
+     {
+      "name": "noise_2_obs",
+      "type": "text",
+      "label": "10. Obs."
+     },
+     {
+      "name": "noise_c",
+      "type": "calculate",
+      "label": "noise_c"
+     },
+     {
+      "name": "noise_nc",
+      "type": "calculate",
+      "label": "noise_nc"
+     },
+     {
+      "name": "noise_pct",
+      "type": "calculate",
+      "label": "noise_pct"
+     }
+    ]
+   },
+   {
+    "name": "grp_soil",
+    "label": "Soil quality (exposure, contamination and changes in soil characteristics)",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "soil_1",
+      "type": "select_one",
+      "label": "11. Reduce as far as possible the exposure time of material which could be washed away in the event of rainfall.",
+      "list": "cnc"
+     },
+     {
+      "name": "soil_1_obs",
+      "type": "text",
+      "label": "11. Obs."
+     },
+     {
+      "name": "soil_2",
+      "type": "select_one",
+      "label": "12. Immediate replacement of the soil removed when digging the trenches.",
+      "list": "cnc"
+     },
+     {
+      "name": "soil_2_obs",
+      "type": "text",
+      "label": "12. Obs."
+     },
+     {
+      "name": "soil_3",
+      "type": "select_one",
+      "label": "13. Polluting materials such as fuels, lubricants, detergents and others should be handled with special care to avoid spillage.",
+      "list": "cnc"
+     },
+     {
+      "name": "soil_3_obs",
+      "type": "text",
+      "label": "13. Obs."
+     },
+     {
+      "name": "soil_4",
+      "type": "select_one",
+      "label": "14. Preventive maintenance of all equipment in order to prevent potential spillages.",
+      "list": "cnc"
+     },
+     {
+      "name": "soil_4_obs",
+      "type": "text",
+      "label": "14. Obs."
+     },
+     {
+      "name": "soil_5",
+      "type": "select_one",
+      "label": "15. Implement the Waste Management Procedure.",
+      "list": "cnc"
+     },
+     {
+      "name": "soil_5_obs",
+      "type": "text",
+      "label": "15. Obs."
+     },
+     {
+      "name": "soil_c",
+      "type": "calculate",
+      "label": "soil_c"
+     },
+     {
+      "name": "soil_nc",
+      "type": "calculate",
+      "label": "soil_nc"
+     },
+     {
+      "name": "soil_pct",
+      "type": "calculate",
+      "label": "soil_pct"
+     }
+    ]
+   },
+   {
+    "name": "grp_water",
+    "label": "Water quality",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "water_1",
+      "type": "select_one",
+      "label": "16. Implement the Chemicals Management Procedure.",
+      "list": "cnc"
+     },
+     {
+      "name": "water_1_obs",
+      "type": "text",
+      "label": "16. Obs."
+     },
+     {
+      "name": "water_2",
+      "type": "select_one",
+      "label": "17. Implement an Emergency Spill Response Plan (Oil and Acid Spill work instructions).",
+      "list": "cnc"
+     },
+     {
+      "name": "water_2_obs",
+      "type": "text",
+      "label": "17. Obs."
+     },
+     {
+      "name": "water_c",
+      "type": "calculate",
+      "label": "water_c"
+     },
+     {
+      "name": "water_nc",
+      "type": "calculate",
+      "label": "water_nc"
+     },
+     {
+      "name": "water_pct",
+      "type": "calculate",
+      "label": "water_pct"
+     }
+    ]
+   },
+   {
+    "name": "grp_waste",
+    "label": "Solid waste generation",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "waste_1",
+      "type": "select_one",
+      "label": "18. Provision of dust bins or rubbish pits for the wastes produced.",
+      "list": "cnc"
+     },
+     {
+      "name": "waste_1_obs",
+      "type": "text",
+      "label": "18. Obs."
+     },
+     {
+      "name": "waste_2",
+      "type": "select_one",
+      "label": "19. Segregation of wastes by providing different bins for each type of waste.",
+      "list": "cnc"
+     },
+     {
+      "name": "waste_2_obs",
+      "type": "text",
+      "label": "19. Obs."
+     },
+     {
+      "name": "waste_3",
+      "type": "select_one",
+      "label": "20. Identification of a dumping site within the project area for the various types of wastes.",
+      "list": "cnc"
+     },
+     {
+      "name": "waste_3_obs",
+      "type": "text",
+      "label": "20. Obs."
+     },
+     {
+      "name": "waste_4",
+      "type": "select_one",
+      "label": "21. Disposing of wastes at the designated places regularly.",
+      "list": "cnc"
+     },
+     {
+      "name": "waste_4_obs",
+      "type": "text",
+      "label": "21. Obs."
+     },
+     {
+      "name": "waste_c",
+      "type": "calculate",
+      "label": "waste_c"
+     },
+     {
+      "name": "waste_nc",
+      "type": "calculate",
+      "label": "waste_nc"
+     },
+     {
+      "name": "waste_pct",
+      "type": "calculate",
+      "label": "waste_pct"
+     }
+    ]
+   },
+   {
+    "name": "grp_sanit",
+    "label": "Poor sanitation",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "sanit_1",
+      "type": "select_one",
+      "label": "22. Ensure that there is a sufficient complement of toilets available.",
+      "list": "cnc"
+     },
+     {
+      "name": "sanit_1_obs",
+      "type": "text",
+      "label": "22. Obs."
+     },
+     {
+      "name": "sanit_2",
+      "type": "select_one",
+      "label": "23. Potable water should be provided at camps and work sites.",
+      "list": "cnc"
+     },
+     {
+      "name": "sanit_2_obs",
+      "type": "text",
+      "label": "23. Obs."
+     },
+     {
+      "name": "sanit_3",
+      "type": "select_one",
+      "label": "24. Proper solid waste receptacles and storage containers should be provided, particularly for the disposal of lunch and drink boxes, so as to prevent littering of the site.",
+      "list": "cnc"
+     },
+     {
+      "name": "sanit_3_obs",
+      "type": "text",
+      "label": "24. Obs."
+     },
+     {
+      "name": "sanit_c",
+      "type": "calculate",
+      "label": "sanit_c"
+     },
+     {
+      "name": "sanit_nc",
+      "type": "calculate",
+      "label": "sanit_nc"
+     },
+     {
+      "name": "sanit_pct",
+      "type": "calculate",
+      "label": "sanit_pct"
+     }
+    ]
+   },
+   {
+    "name": "grp_traffic",
+    "label": "Increased heavy traffic – risk of accidents",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "traffic_1",
+      "type": "select_one",
+      "label": "25. Loads of trucks transporting project material must be inspected to avoid overloading and impacts on roads.",
+      "list": "cnc"
+     },
+     {
+      "name": "traffic_1_obs",
+      "type": "text",
+      "label": "25. Obs."
+     },
+     {
+      "name": "traffic_2",
+      "type": "select_one",
+      "label": "26. Determine a maximum speed of 30 km/h for the circulation of vehicles on critical stretches, such as when passing through inhabited areas.",
+      "list": "cnc"
+     },
+     {
+      "name": "traffic_2_obs",
+      "type": "text",
+      "label": "26. Obs."
+     },
+     {
+      "name": "traffic_c",
+      "type": "calculate",
+      "label": "traffic_c"
+     },
+     {
+      "name": "traffic_nc",
+      "type": "calculate",
+      "label": "traffic_nc"
+     },
+     {
+      "name": "traffic_pct",
+      "type": "calculate",
+      "label": "traffic_pct"
+     }
+    ]
+   },
+   {
+    "name": "grp_ohs",
+    "label": "Occupational health and safety risks",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "ohs_1",
+      "type": "select_one",
+      "label": "27. Develop workplace health strategies as part of the occupational health plan or organizational health plan.",
+      "list": "cnc"
+     },
+     {
+      "name": "ohs_1_obs",
+      "type": "text",
+      "label": "27. Obs."
+     },
+     {
+      "name": "ohs_2",
+      "type": "select_one",
+      "label": "28. Awareness and training will be provided to all staff on health and safety impacts.",
+      "list": "cnc"
+     },
+     {
+      "name": "ohs_2_obs",
+      "type": "text",
+      "label": "28. Obs."
+     },
+     {
+      "name": "ohs_3",
+      "type": "select_one",
+      "label": "29. Instructions and posters related to occupational safety and health hazards will be developed and posted.",
+      "list": "cnc"
+     },
+     {
+      "name": "ohs_3_obs",
+      "type": "text",
+      "label": "29. Obs."
+     },
+     {
+      "name": "ohs_c",
+      "type": "calculate",
+      "label": "ohs_c"
+     },
+     {
+      "name": "ohs_nc",
+      "type": "calculate",
+      "label": "ohs_nc"
+     },
+     {
+      "name": "ohs_pct",
+      "type": "calculate",
+      "label": "ohs_pct"
+     }
+    ]
+   },
+   {
+    "name": "grp_total",
+    "label": "Total score",
+    "relevant": "",
+    "fields": [
+     {
+      "name": "n_c",
+      "type": "calculate",
+      "label": "n_c"
+     },
+     {
+      "name": "n_nc",
+      "type": "calculate",
+      "label": "n_nc"
+     },
+     {
+      "name": "n_na",
+      "type": "calculate",
+      "label": "n_na"
+     },
+     {
+      "name": "compliance_pct",
+      "type": "calculate",
+      "label": "compliance_pct"
+     }
+    ]
+   }
+  ],
+  "choices": {
+   "cnc": {
+    "c": "C – Compliant",
+    "nc": "N/C – Not compliant",
+    "na": "N/A"
+   }
+  }
  }
 };

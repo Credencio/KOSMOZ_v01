@@ -122,6 +122,8 @@ button, input, select { font: inherit; color: inherit; }
 
 /* Map + feed */
 .grid-main { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 18px; }
+.grid-main.no-map { grid-template-columns: minmax(0, 1fr); }
+.grid-main.no-map .feed { max-height: 320px; }
 .map { height: 460px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: .78rem; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -279,7 +281,7 @@ body.lb-open { overflow: hidden; }
 
 /* Abas dos formulários */
 .nav-tabs {
-  flex-basis: 100%; order: 10; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
+  flex-basis: 100%; order: 10; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
   padding-top: 12px; border-top: 1px solid var(--line);
 }
 .nav-tab {
@@ -304,6 +306,7 @@ body.lb-open { overflow: hidden; }
 }
 .badge { font-size: .64rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; font-style: normal; }
 .badge.danger { background: var(--s-dead); color: #fff; }
+.badge.ok { background: var(--s-alive); color: #fff; }
 .ph-thumb { position: relative; }
 .ph-cap { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.55); color: #F3EBD3; font-size: .66rem; padding: 2px 5px; text-align: left; }
 .ph-thumb.sig img { object-fit: contain; background: #fff; }

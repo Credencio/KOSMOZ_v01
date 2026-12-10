@@ -252,8 +252,17 @@
     const isYes = (v) => /^(yes|sim|y|true|1)$/i.test(String(v).trim());
     const lab = (f) => (c.labels && c.labels[f] ? L(c.labels[f]) : fieldLabel(f));
     if (c.kind === "yeslist") return fields.map((f) => { const ans = R.filter((x) => x.a[f]); const y = ans.filter((x) => isYes(x.a[f])).length; return { label: lab(f), n: y, display: `${y} / ${ans.length}` }; });
-    if (c.kind === "yesrate") return fields.map((f) => { const ans = R.filter((x) => x.a[f] && !/^(na|n\/a)$/i.test(String(x.a[f]))); const y = ans.filter((x) => isYes(x.a[f])).length; const p = ans.length ? Math.round((y / ans.length) * 100) : 0;
+    if (c.kind === "yesrate") return fields.map((f) => { const ans = R.filter((x) => x.a[f] && !/^(na|n\/a)$/i.test(String(x.a[f]))); const y = ans.filter((x) => (c.yesCode ? String(x.a[f]) === c.yesCode : isYes(x.a[f]))).length; const p = ans.length ? Math.round((y / ans.length) * 100) : 0;
       return { label: lab(f), n: p, display: ans.length ? `${p}%` : "—", max: 100, color: p >= 90 ? "--s-alive" : p >= 70 ? "--s-stressed" : "--s-dead" }; });
+    const num = (v) => (v == null || v === "" ? null : Number(v));
+    if (c.kind === "avg") return fields.map((f) => { const v = R.map((x) => num(x.a[f])).filter((n) => n != null && !isNaN(n)); const p = v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : 0;
+      return { label: lab(f), n: p, display: v.length ? `${p}%` : "—", max: 100, color: p >= 90 ? "--s-alive" : p >= 70 ? "--s-stressed" : "--s-dead" }; });
+    if (c.kind === "sum") {   // soma de um campo numérico por categoria (ex.: km por viatura)
+      const m = new Map();
+      R.forEach((x) => { const v = num(x.a[c.field]); const k = x.a[c.by]; if (v == null || isNaN(v) || k == null || k === "") return; m.set(k, (m.get(k) || 0) + v); });
+      const out = [...m.entries()].map(([k, n]) => ({ code: k, label: label(c.by, k), n: Math.round(n * 10) / 10, display: `${(Math.round(n * 10) / 10).toLocaleString()}${c.unit ? " " + c.unit : ""}`, color: colorOf(c, k) })).sort((a, b) => b.n - a.n);
+      return c.top ? out.slice(0, c.top) : out;
+    }
     if (c.kind === "hist") {
       const b = c.bins; const out = b.slice(0, -1).map((lo, i) => ({ label: `${lo}–${b[i + 1] - 1}`, n: 0 }));
       R.forEach((x) => fields.forEach((f) => { const v = x.a[f]; if (v == null || v === "" || isNaN(v)) return; const i = b.findIndex((lo, k) => k < b.length - 1 && +v >= lo && +v < b[k + 1]); if (i >= 0) out[i].n++; }));
@@ -300,6 +309,7 @@
   }
 
   function initMap() {
+    if (SV.noMap) { const mc = document.querySelector('.map-card'); if (mc) mc.remove(); const gm = document.querySelector('.grid-main'); if (gm) gm.classList.add('no-map'); return; }
     if (typeof window.L === "undefined" || !window.L.map) { $("map").innerHTML = `<p class="empty" style="padding:16px">${t("map_fail")}</p>`; return; }
     const Lf = window.L;
     S.map = Lf.map("map").setView([-25.0, 32.7], 8);
@@ -316,6 +326,7 @@
   /* o mapa pode mostrar os registos de uma camada relacionada (ex.: árvores do Survey 2) em vez do registo principal */
   const MAPSRC = SV.map && SV.map.source;
   function renderMap() {
+    if (SV.noMap || !S.map) return;
     const cb = MAPSRC ? SV.map.colorBy : SV.colorBy;
     if (cb) {
       const codes = Object.keys(cb.colors);
